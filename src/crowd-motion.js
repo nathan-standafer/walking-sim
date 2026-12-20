@@ -113,8 +113,9 @@ export function pose(a, time) {
     else if (a.seat) {
       // Rest hips on the seat. The low cruiser benches need the knees
       // higher and the feet farther forward than the counter stools.
-      const thigh = (a.aboard ? -1.795 : -1.393) + 0.041 * side * sin(0.63 * t)
-      const shin = (a.aboard ? -0.23 : 0.248) + 0.074 * side
+      const low = a.aboard || a.gondola !== undefined
+      const thigh = (low ? -1.795 : -1.393) + 0.041 * side * sin(0.63 * t)
+      const shin = (low ? -0.23 : 0.248) + 0.074 * side
       bend(j, 0, joints, thigh, side * 0.052)
       bend(j + 1, j, joints, shin - thigh)
       bend(j + 2, j + 1, joints, -shin + 0.061)

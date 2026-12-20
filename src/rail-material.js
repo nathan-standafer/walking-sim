@@ -6,7 +6,7 @@ import * as T from 'three'
 const bankWidth = 224,
   bankHeight = 36,
   bankZ = -15
-function bankTexture({ renderer, scene }, side) {
+export function bankTexture({ renderer, scene }, side) {
   const rt = new T.WebGLRenderTarget(2048, 384, {
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
@@ -128,7 +128,7 @@ const fragment = /*glsl*/ `
   }
 `
 
-export function railMaterial(app, maps) {
+export function railMaterial(app, maps, eastBank) {
   const uniforms = { clip: app.shared.clip }
   for (const [name, map] of Object.entries({
     stone: maps.granite,
@@ -140,7 +140,7 @@ export function railMaterial(app, maps) {
     uniforms[name] = { value: map }
   }
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, east: { value: bankTexture(app, 1) }, west: { value: bankTexture(app, -1) } },
+    uniforms: { ...uniforms, east: { value: eastBank }, west: { value: bankTexture(app, -1) } },
     vertexShader: vertex,
     fragmentShader: fragment,
     side: T.DoubleSide,

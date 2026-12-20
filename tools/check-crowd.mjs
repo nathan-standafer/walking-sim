@@ -25,6 +25,11 @@ try {
     } = window.test
     const scene = boat.parent
     const batches = scene.children.filter((m) => m.geometry?.attributes.actor)
+    const interiors = scene.getObjectByName('Gondola interiors')
+    const carriage = scene.getObjectByName('Gondola carriers')
+    const windows = scene.getObjectByName('Gondola glazing')
+    if ([carriage, interiors, windows].some((m) => m.count !== 32)) throw new Error('Missing gondola meshes')
+    const wheelRiders = new Set()
     const gl = document.querySelector('canvas').getContext('webgl2')
     const jointData = batches[0].material.uniforms.palettes.value.image.data
     const samples = new Map()
@@ -32,9 +37,9 @@ try {
     let passengers = 0
     const rooms = new Set()
     for (const a of actors) if (a.room !== undefined) rooms.add(a.room)
-    for (const view of [18, 19, 20, 9, 10, 11, 12, 14, 15, 16, 17, 6, 0, 2, 3, 21, 22, 23]) {
+    for (const view of [18, 19, 20, 9, 10, 11, 12, 14, 15, 16, 17, 6, 0, 2, 3, 21, 22, 23, 24, 25, 26]) {
       setView(view)
-      for (const t of [0, 0.41, 1.2]) {
+      for (const t of view === 25 ? [0, 14, 24, 32, 141, 338, 523, 731, 900] : [0, 0.41, 1.2]) {
         draw(t)
         const visible = new Set()
         let aboard = 0
@@ -51,6 +56,24 @@ try {
             if (samples.has(id) && bones.some((v, j) => Math.abs(samples.get(id)[j] - v) > 0.0001))
               moving.add(a.action)
             samples.set(id, bones)
+            if (a.gondola !== undefined) {
+              wheelRiders.add(a.id)
+              const base = a.gondola * 16
+              const seat = interiors.instanceMatrix.array
+              for (let axis = 0; axis < 3; axis++) {
+                const q = base + axis
+                const cabin = seat[q + 12]
+                if (
+                  carriage.instanceMatrix.array[q + 12] !== cabin ||
+                  windows.instanceMatrix.array[q + 12] !== cabin ||
+                  seat[base + 5] !== 1
+                )
+                  throw new Error('Misaligned cabin ' + a.gondola)
+                const target = seat[q] * a.x + seat[q + 4] * a.y + seat[q + 8] * a.z + cabin
+                if (Math.abs(m.instanceMatrix.array[16 * i + 12 + axis] - target) > 0.0001)
+                  throw new Error('Detached gondola rider ' + id)
+              }
+            }
             if (a.aboard) {
               aboard++
               const z = m.instanceMatrix.array[i * 16 + 14]
@@ -72,7 +95,10 @@ try {
       rooms: rooms.size,
       passengers,
       arcade: actors.filter((a) => a.arcade).length,
-      street: actors.filter((a) => !a.arcade && !a.aboard && !a.mart && a.room === undefined).length,
+      wheelRiders: wheelRiders.size,
+      street: actors.filter(
+        (a) => a.gondola === undefined && !a.arcade && !a.aboard && !a.mart && a.room === undefined
+      ).length,
       actions: Object.fromEntries(
         Object.entries(Object.groupBy(actors, (a) => a.action)).map(([key, v]) => [key, v.length])
       ),
@@ -84,6 +110,7 @@ try {
   assert.equal(stats.batches, stats.models * 3)
   assert.equal(stats.rooms, 61)
   assert.equal(stats.passengers, 24)
+  assert.equal(stats.wheelRiders, 64)
   assert.equal(stats.street, 171)
   assert.equal(stats.arcade, 60)
   assert.equal(stats.actions.dine, 205)

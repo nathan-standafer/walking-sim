@@ -1,91 +1,6 @@
 import { planters } from './route.js'
-import * as T from 'three'
-import { pick, random, rgb, rect } from './builder.js'
-
-function ebisuWheel(b, street) {
-  const { pole, box, app } = b
-  const radius = 8.85,
-    rise = 29.6,
-    z = -52.4,
-    bottom = 15.45
-  const loop = 2 * rise + 2 * Math.PI * radius
-  // Capsules follow a racetrack, remaining vertical around both returns.
-  function track(distance, x) {
-    let l = (distance + loop) % loop
-    if (l < rise) return [x, bottom + l, z + radius]
-    l -= rise
-    if (l < Math.PI * radius)
-      return [x, bottom + rise + radius * Math.sin(l / radius), z + radius * Math.cos(l / radius)]
-    l -= Math.PI * radius
-    if (l < rise) return [x, bottom + rise - l, z - radius]
-    l -= rise
-    return [x, bottom - radius * Math.sin(l / radius), z - radius * Math.cos(l / radius)]
-  }
-  for (const x of [-14.2, -12.25]) {
-    for (const sign of [-1, 1]) {
-      let Z = z + sign * radius
-      for (const f of [-1, 1]) {
-        pole([x, 2, Z + f * 0.58], [x, 43, Z + f * 0.58], 0.137, 0xff9c16, 'solid')
-        for (let i = 4; i < 43; i += 2) {
-          pole([x, i, Z + f * 0.58], [x, i + 2, Z - f * 0.58], 0.06, 0xffaa12, 'solid', 4)
-          if (x < -14)
-            pole([x, i, Z + f * 0.58], [x + 1.95, i + 2, Z + f * 0.58], 0.043, 0xe59c11, 'solid', 4)
-        }
-      }
-    }
-  }
-  for (let i = 0; i < 144; i++) {
-    let l = (i * loop) / 144,
-      n = ((i + 1) * loop) / 144
-    for (const x of [-12.69, -10.97]) {
-      const a = track(l, x),
-        c = track(n, x)
-      pole(a, c, 0.138, 0xfca805, 'solid', 6)
-      pole(track(l, x + 0.06), track(n, x + 0.06), 0.095, 0xffcb28, 'flat', 5)
-      if (x === -10.97 && i % 2 === 0) {
-        box(x + 0.18, a[1], a[2], 0.15, 0.17, 0.17, 0xffe797, 'flat')
-        street.glow(x + 0.23, a[1], a[2], 1.13, 0xff7114)
-      }
-    }
-    pole(track(l, -12.69), track(n, -10.97), 0.067, 0xfda412, 'solid', 4)
-    if (i % 2 === 0) pole(track(l, -12.69), track(l, -10.97), 0.1, 0xff981e, 'solid', 4)
-  }
-  for (let i = 0; i < 12; i++) {
-    let a = track(rise + (i * Math.PI * radius) / 12, -13.2)
-    pole(a, [-13.2, bottom + rise, z], 0.095, 0xffaf19, 'solid')
-    pole(a, [-14, 33, z], 0.094, 0xefa129, 'solid')
-  }
-  // Glass and scarlet cabin panels
-  const parts = []
-  // All cars share one instanced draw per profile.
-  function part(x, y, z, w, h, d, c, kind = 'solid') {
-    const g = new T.BoxGeometry(w, h, d)
-    g.setAttribute('color', new T.Float32BufferAttribute(Array(24).fill(rgb(c)).flat(), 3))
-    const mesh = new T.InstancedMesh(g, app.material(kind), 24)
-    mesh.frustumCulled = false
-    app.scene.add(mesh)
-    parts.push({ mesh, position: { x, y, z } })
-  }
-  part(0, 0, 0, 1.72, 2.16, 2.1, 0x940e2b)
-  part(0.05, 0.12, 0, 1.71, 1.22, 2.15, 0x152947, 'glass')
-  part(0, 1.07, 0, 1.85, 0.19, 2.28, 0xf5214a)
-  part(0, -0.87, 0, 1.83, 0.056, 2.21, 0xff5471, 'flat')
-  part(0.92, 0.15, 0, 0.064, 1.29, 0.068, 0xa51539)
-  for (const s of [-1, 1]) {
-    part(0.913, 0.15, 1.03 * s, 0.061, 1.51, 0.075, 0xe0343e)
-    part(0.92, 0.12 + s * 0.64, 0, 0.036, 0.055, 2.09, 0x384857, 'steel')
-    part(0.93, -0.73, s * 0.87, 0.035, 0.061, 0.19, 0xffbc6b, 'flat')
-  }
-  return (t) =>
-    parts.forEach(({ mesh, position: p }) => {
-      const m = new T.Matrix4()
-      for (let i = 0; i < 24; i++) {
-        const [x, y, z] = track((loop * i) / 24 + t * 0.175, -11.62)
-        mesh.setMatrixAt(i, m.makeTranslation(x + p.x, y + p.y, z + p.z))
-      }
-      mesh.instanceMatrix.needsUpdate = true
-    })
-}
+import { tower } from './ebisu.js'
+import { pick, random, rect } from './builder.js'
 
 function garden(b, street, x, z) {
   const { panel, box } = b
@@ -137,7 +52,7 @@ function garden(b, street, x, z) {
 
 export function detail(b, street, label) {
   const { box, pole, panel, model } = b
-  const wheel = ebisuWheel(b, street)
+  tower(b, street)
   for (const s of [-1, 1]) {
     for (const z of planters) {
       if (s > 0 || z < 0 || z > 50) garden(b, street, 11.21 * s, z + 0.65 * s)
@@ -277,5 +192,4 @@ export function detail(b, street, label) {
       }
     }
   }
-  return wheel
 }

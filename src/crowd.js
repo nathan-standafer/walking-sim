@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { people } from './shop-layout.js'
-import { arcadeCrowd, streetCrowd, updateStreet, cruiseCrowd } from './crowd-paths.js'
+import { arcadeCrowd, streetCrowd, updateStreet, cruiseCrowd, wheelCrowd } from './crowd-paths.js'
 import { handProps } from './crowd-props.js'
 import { pose } from './crowd-motion.js'
 
@@ -105,7 +105,7 @@ export const loadCrowd = () => new GLTFLoader().loadAsync(window.embedded?.[mode
 
 // Render one batch per figure and detail level. A single matrix texture
 // carries the independent pose of every instance into all reflection passes.
-export function buildCrowd(app, library, occupants) {
+export function buildCrowd(app, library, occupants, cabins) {
   const { scene, shared } = app
   const actors = [],
     batches = [],
@@ -172,6 +172,7 @@ export function buildCrowd(app, library, occupants) {
   const startArcades = actors.length
   arcadeCrowd(add, random)
   street.push(...actors.slice(startArcades))
+  wheelCrowd(add, cabins.length)
   const pixels = new Float32Array(actors.length * 64 * 4)
   const palettes = new T.DataTexture(pixels, 64, actors.length, T.RGBAFormat, T.FloatType)
   palettes.needsUpdate = true
@@ -250,10 +251,11 @@ export function buildCrowd(app, library, occupants) {
     props.begin()
     for (const a of actors) {
       origin.set(a.x, a.y, a.z)
-      if (a.aboard) origin.applyMatrix4(boat.matrix)
+      const ride = a.aboard ? boat.matrix : cabins[a.gondola]
+      if (ride) origin.applyMatrix4(ride)
       const dist = Math.hypot(eye.x - origin.x, eye.z - origin.z, eye.y - origin.y - 1.42)
       const shop = a.room !== undefined
-      if (dist > (shop ? 43 : 91) || dist < 0.43) continue
+      if (dist > (shop ? 43 : a.gondola !== undefined ? 54 : 91) || dist < 0.43) continue
       const level = dist < (shop ? 6 : 8) ? 0 : dist < (shop ? 15 : 21) ? 1 : 2
       const mesh = figures[a.name].levels[level]
       if (a.track) {
@@ -274,10 +276,10 @@ export function buildCrowd(app, library, occupants) {
         yawQuaternion.setFromAxisAngle(up, a.yaw),
         size.set(a.width, a.scale, a.scale)
       )
-      if (a.aboard) world.premultiply(boat.matrix)
+      if (ride) world.premultiply(ride)
       mesh.geometry.attributes.actor.setX(mesh.count, a.id)
       mesh.setMatrixAt(mesh.count++, world)
-      if (!a.aboard && !shop) shade(a.x, a.y, a.z, 1.37, 1.08, a.yaw)
+      if (!ride && !shop) shade(a.x, a.y, a.z, 1.37, 1.08, a.yaw)
       if (dist < 19 && !a.seat) {
         for (const j of [5, 11]) {
           origin.copy(a.joints[j]).applyMatrix4(matrices[j]).applyMatrix4(world)

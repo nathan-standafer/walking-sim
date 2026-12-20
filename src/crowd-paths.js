@@ -260,3 +260,35 @@ export function arcadeCrowd(add, random) {
     }
   }
 }
+
+// Seat centres in the local frame of the rotating four-place bench.
+export function wheelCrowd(add, count) {
+  // Use only rigs with separate leg weights for the seated pose.
+  const figures = [
+    'bomber',
+    'sweater',
+    'hood',
+    'street',
+    'worker',
+    'jacket',
+    'grandpa',
+    'student',
+    'shoulderbag',
+  ]
+  const parties = [[1, 2], [0, 1, 2], [], [0, 1, 2, 3], [2], [1, 2], [0, 1, 3], [1]]
+  for (let gondola = 0; gondola < count; gondola++) {
+    for (const place of parties[gondola % parties.length]) {
+      const name = figures[(gondola * 2 + place * 5) % figures.length]
+      add({
+        name,
+        gondola,
+        action: place === 1 && gondola % 3 === 0 ? 'photo' : 'ride',
+        x: -0.261,
+        y: -0.787,
+        z: (place - 1.5) * 0.503,
+        seat: 0.384,
+        yaw: pi / 2,
+      })
+    }
+  }
+}

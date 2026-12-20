@@ -1,8 +1,9 @@
+import { ascendingCar, gondolaPose } from './ebisu.js'
 import { clamp, move, views, shopViews, tour, modAngle } from './route.js'
 import { soundscape } from './audio.js'
 
 const el = (q) => document.querySelector(q)
-export function player(canvas, camera, shopfronts) {
+export function player(canvas, camera, shopfronts, occupiedCars) {
   const keys = new Set(),
     dialog = el('dialog'),
     stick = el('#stick')
@@ -17,6 +18,8 @@ export function player(canvas, camera, shopfronts) {
     walked = 0,
     walkSpeed = 0,
     eye = 3.03
+  let following,
+    clock = 0
   let guide = null,
     audio,
     audible = false,
@@ -43,7 +46,9 @@ export function player(canvas, camera, shopfronts) {
   function setView(index, quiet = false) {
     stop()
     nextShop = !shopViews.includes(views[index]) ? 0 : (index - firstShop + 1) % shopViews.length
-    Object.assign(p, views[index])
+    const { follow, ...view } = views[index]
+    Object.assign(p, view)
+    if (follow) following = ascendingCar(clock, occupiedCars)
     if (index === 0 && camera.aspect < 0.8) {
       p.yaw = 0.647
       p.pitch = 0.223
@@ -52,10 +57,19 @@ export function player(canvas, camera, shopfronts) {
     eye = p.h + 1.68
     walkSpeed = 0
     if (dialog.open) dialog.close()
-    if (!quiet) tell(p.name)
+    if (!quiet)
+      tell(
+        following !== undefined
+          ? 'Following gondola ' + String(following + 1).padStart(2, '0') + ' · Move to return to the river'
+          : p.name
+      )
     place()
   }
   function stop() {
+    if (following !== undefined) {
+      following = undefined
+      el('#notice').classList.remove('show')
+    }
     if (!guide) return
     guide = null
     el('#tour').setAttribute('aria-pressed', false)
@@ -215,12 +229,25 @@ export function player(canvas, camera, shopfronts) {
     else reveal()
     release()
   })
+  function followCar(t) {
+    clock = t
+    if (following !== undefined) {
+      const { x, y, z } = gondolaPose(following, clock)
+      const distance = camera.aspect < 1 ? 4.75 / camera.aspect ** 0.74 : 4.25
+      camera.position.set(x + distance, y + 0.39, z + 1.35)
+      camera.lookAt(x + 0.46, y, z)
+    }
+  }
   function place() {
     const bob = reduced ? 0 : 0.013 * walkSpeed
     camera.position.set(p.x + lean, eye + Math.sin(walked * 8.05) * bob, p.z)
     camera.rotation.set(p.pitch, -p.yaw, Math.sin(walked * 4.025) * bob * 0.17, 'YXZ')
   }
   function update(dt, t, boat) {
+    if (following !== undefined) {
+      if (audible) audio.update(t, p, boat.position, 0)
+      return
+    }
     if (dialog.open) return
     const x = p.x,
       z = p.z
@@ -266,5 +293,5 @@ export function player(canvas, camera, shopfronts) {
   const requested = Number(new URLSearchParams(location.search).get('view')) - 1
   setView(views[requested] ? requested : 0, true)
   reveal(8500)
-  return { update, setView, p }
+  return { update, setView, p, followCar, stop }
 }

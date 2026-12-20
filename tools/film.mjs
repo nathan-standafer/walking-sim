@@ -2,6 +2,7 @@
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { gondolaPose } from '../src/ebisu.js'
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
@@ -11,6 +12,16 @@ const store = process.argv.includes('--store')
 const crowd = process.argv.includes('--crowd')
 const shops = process.argv.includes('--shops')
 const streets = process.argv.includes('--streets')
+// A final car number makes shot positions relative to a moving gondola.
+const wheelShots = process.argv.includes('--gondolas')
+  ? [
+      [4, 9.5, [8.51, 3.03, -95.8, -2.687, 0.542], [8.44, 3.03, -93.4, -2.665, 0.56]],
+      [4, 0, [8.43, 3.03, -62.7, -2.043, 0.388], [8.54, 3.03, -58.46, -1.848, 0.343]],
+      [6, 20.5, [5.57, 0.51, -1.25], [4.3, 0.161, -0.42], 0],
+      [6, 13, [4.61, 0.35, 1.89], [4.15, 0.071, -0.54], 3],
+      [4, 26, [8.35, 3.03, -54.58, -1.735, 0.343], [8.42, 3.03, -51.3, -1.49, 0.686]],
+    ]
+  : null
 const railShots = process.argv.includes('--rails')
   ? [
       [4, 0, [-1.52, 7.39, -5.87, 1.12, -0.41], [1.42, 7.39, -5.91, 0.712, -0.537]],
@@ -51,17 +62,19 @@ const encoder = spawn(
     'faststart=true',
     '!',
     'filesink',
-    railShots
-      ? 'location=progress/Railings.mp4'
-      : streets
-        ? 'location=progress/Streets.mp4'
-        : crowd
-          ? 'location=progress/Crowd.mp4'
-          : shops
-            ? 'location=progress/River-Shops.mp4'
-            : store
-              ? 'location=progress/Tonbori-Mart.mp4'
-              : 'location=progress/Dotonbori.mp4',
+    wheelShots
+      ? 'location=progress/Gondolas.mp4'
+      : railShots
+        ? 'location=progress/Railings.mp4'
+        : streets
+          ? 'location=progress/Streets.mp4'
+          : crowd
+            ? 'location=progress/Crowd.mp4'
+            : shops
+              ? 'location=progress/River-Shops.mp4'
+              : store
+                ? 'location=progress/Tonbori-Mart.mp4'
+                : 'location=progress/Dotonbori.mp4',
   ],
   { stdio: ['pipe', 'inherit', 'inherit'] }
 )
@@ -125,11 +138,18 @@ try {
               [4, 3, [0.9, 7.39, 6.38, 3.157, -0.035], [-0.8, 7.39, 6.38, 2.77, 0.145]],
               [4.5, 0, [-8.38, 3.03, 40, 0.919, 0.22], [-8.71, 3.03, 33.8, 1.33, 0.306]],
             ]
-  for (const [duration, start, a, b] of railShots ?? shots) {
+  for (const [duration, start, a, b, car] of wheelShots ?? railShots ?? shots) {
     for (let i = 0; i < duration * rate; i++) {
       let u = i / (duration * rate - 1)
       const v = a.map((x, j) => x + (b[j] - x) * (j === 0 || j > 2 ? u * u * (3 - 2 * u) : u))
-      v[1] += 0.008 * Math.sin((i / rate) * 9.55)
+      if (car !== undefined) {
+        const { x, y, z } = gondolaPose(car, start + i / rate)
+        const [dx, dy, dz] = v
+        v[0] += x
+        v[1] += y
+        v[2] += z
+        v.push(Math.atan2(0.51 - dx, dz), Math.atan2(-dy, Math.hypot(dx - 0.51, dz)))
+      } else v[1] += 0.008 * Math.sin((i / rate) * 9.55)
       const src = await page.evaluate(
         ([v, t]) => {
           window.test.setView(v)

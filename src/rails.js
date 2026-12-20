@@ -124,7 +124,7 @@ export function railings(b) {
     loft(rows, STEEL, 0xafa899)
     for (let j = 1; j < 7; j++) index.push(last, last + j, last + j + 1)
   }
-  function finish() {
+  function finish(eastBank) {
     const g = new T.BufferGeometry()
     for (const [name, data, size] of [
       ['position', pos, 3],
@@ -144,7 +144,7 @@ export function railings(b) {
       n.setXYZ(j, a.x, a.y, a.z)
     }
     cube.dispose()
-    const m = new T.Mesh(g, railMaterial(b.app, b.maps))
+    const m = new T.Mesh(g, railMaterial(b.app, b.maps, eastBank))
     m.name = 'Railings'
     b.app.scene.add(m)
   }

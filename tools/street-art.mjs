@@ -9,7 +9,7 @@ try {
   const art = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 2048
-    canvas.height = 1536
+    canvas.height = 1792
     const c = canvas.getContext('2d')
     const fill = (x, y, w, h, color) => {
       c.fillStyle = color
@@ -109,6 +109,33 @@ try {
         fill(x + 92, y, 3, 64, ink)
       }
     }
+    // Backlit destination board over the boarding platform.
+    c.save()
+    c.translate(0, 1536)
+    fill(0, 0, 2048, 256, '#ffce42')
+    for (const y of [9, 242]) fill(8, y, 2032, 5, '#c03715')
+    for (const x of [147, 1901]) {
+      c.save()
+      c.translate(x, 128)
+      for (let i = 0; i < 12; i++) {
+        c.rotate(Math.PI / 6)
+        fill(-2, -77, 4, 77, ink)
+        c.beginPath()
+        c.arc(0, -82, 16, 0, 2 * Math.PI)
+        c.fillStyle = ink
+        c.fill()
+        c.beginPath()
+        c.arc(0, -82, 10, 0, 2 * Math.PI)
+        c.fillStyle = orange
+        c.fill()
+      }
+      c.restore()
+    }
+    text('道頓堀大観覧車', 534, 94, 82, '#9c2721', 518, true)
+    text('D O T O N B O R I', 534, 177, 49, ink, 465)
+    fill(846, 43, 5, 170, '#af471e')
+    text('えびすタワー', 1310, 122, 165, ink, 821)
+    c.restore()
     return canvas.toDataURL('image/png')
   })
   await writeFile('public/textures/street.png', Buffer.from(art.split(',')[1], 'base64'))

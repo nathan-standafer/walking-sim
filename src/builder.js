@@ -3,7 +3,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import east from '../picture_assets/dotonburi.jpg'
 import ebisu from '../picture_assets/Osaka_Dotonbori_Ebisu_Bridge.jpg'
 import west from '../picture_assets/osaka-dotonbori-top-restaurants-226213.jpg'
-import wheel from '../picture_assets/dotonbori-1024x682.jpg'
 
 export const rgb = (c, k = 1) =>
   typeof c === 'number' ? [c >> 16, (c >> 8) & 255, c & 255].map((v) => (v * k) / 255) : c.map((v) => v * k)
@@ -35,7 +34,6 @@ export async function builder(app) {
     east,
     ebisu,
     west,
-    wheel,
     granite: '/textures/granite_tile_03_diff_1k.jpg',
     handrail: '/textures/fine_grained_wood_col_1k.jpg',
     steelRough: '/textures/Metal010_1K-JPG_Roughness.jpg',
@@ -165,10 +163,7 @@ export async function builder(app) {
       g.setIndex(b.ind)
       const mat =
         mats[key] ??
-        app.material(
-          ['east', 'ebisu', 'west', 'wheel', 'type', 'street'].includes(key) ? 'sign' : key,
-          maps[key]
-        )
+        app.material(['east', 'ebisu', 'west', 'type', 'street'].includes(key) ? 'sign' : key, maps[key])
       const mesh = new T.Mesh(g, mat)
       mesh.name = key
       app.scene.add(mesh)

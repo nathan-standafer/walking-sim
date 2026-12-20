@@ -10,6 +10,8 @@ import { buildCity } from './city.js'
 import { promenade } from './walk.js'
 import { life } from './life.js'
 import { detail } from './details.js'
+import { gondolas } from './gondolas.js'
+import { bankTexture } from './rail-material.js'
 import { player } from './player.js'
 
 async function start() {
@@ -20,19 +22,23 @@ async function start() {
   const rails = promenade(b, label)
   shoppingStreets(b, label)
   const street = life(b)
-  const wheel = detail(b, street, label)
+  detail(b, street, label)
   const updateVisitors = await visitors(app, street)
   const shop = buildStore(b)
   const occupants = []
   const updateShops = buildRiverShops(b, shopfronts, occupants)
   const boat = b.finish()
   street.finish(boat)
-  rails.finish()
-  const crowd = buildCrowd(app, library, occupants)
+  const eastBank = bankTexture(app, 1)
+  rails.finish(eastBank)
+  const wheel = gondolas(app, eastBank)
+  const crowd = buildCrowd(app, library, occupants, wheel.seats)
   const { camera } = app
-  const sim = player(canvas, camera, shopfronts)
+  const riders = new Set(crowd.actors.filter((a) => a.gondola !== undefined).map((a) => a.gondola))
+  const sim = player(canvas, camera, shopfronts, riders)
   function draw(t = 0) {
-    wheel(t)
+    wheel.update(t)
+    sim.followCar(t)
     updateVisitors(camera, t)
     shop(camera)
     updateShops(camera)
@@ -54,6 +60,7 @@ async function start() {
       crowd,
       setView(v) {
         if (Array.isArray(v)) {
+          sim.stop()
           camera.position.set(...v.slice(0, 3))
           camera.rotation.set(v[4], -v[3], 0, 'YXZ')
         } else sim.setView(v, true)

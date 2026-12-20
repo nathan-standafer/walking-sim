@@ -149,10 +149,17 @@ export function buildCity(b, label) {
   for (const z of [25.02, 35.96]) box(14.44, 16.13, z, 0.12, 20.86, 0.12, 0xb9efff, 'flat')
   billboard(-1, 33.5, 10, 17.61, 13.9, 'east', [5, 5, 196, 0, 165, 311, 6, 127], 0.95)
   billboard(-1, 16.8, 8.2, 14.22, 15.8, 'east', [199, 233, 263, 256, 233, 545, 151, 527], 1.13)
-  billboard(-1, -52.4, 19.52, 14.55, 17.92, 'market', rect(0, 0, 1199, 1092), 1.06, 14.31)
-  billboard(-1, -52.4, 19.52, 29.85, 12.35, 'wheel', [624, 16, 829, 4, 808, 235, 641, 279], 0.82, 14.31)
+  // The illuminated sign sits on the station fascia. Split its artwork
+  // from the upper floors so none of the moving cars obscures the name.
+  billboard(-1, -52.4, 14.12, 7.31, 3.21, 'market', rect(1, 789, 1198, 303), 1.12, 10.69)
+  box(-12.8, 7.32, -52.4, 3.65, 3.48, 14.26, 0x342d36)
+  billboard(-1, -52.4, 14.32, 24.54, 9.11, 'market', rect(0, 456, 1199, 332), 0.99, 13.98)
+  billboard(-1, -52.4, 19.52, 33.2, 7.91, 'market', rect(0, 0, 1199, 456), 0.78, 14.31)
+  billboard(-1, -52.4, 13.81, 11.3, 4.11, 'market', rect(30, 8, 1141, 243), 0.63, 14.31)
+  box(-15.2, 22.35, -52.4, 1.04, 33.56, 24.21, 0x414150)
+  for (let k = -60; k <= 60; k++) box(-14.625, 22.35, -52.4, 0.11, 33.48, 0.032, 0x625f68)
   billboard(1, -76.2, 8.86, 14.9, 6.2, 'west', [938, 249, 1111, 211, 1100, 330, 940, 351], 0.99, 14.48)
-  for (let a of [-1, 1]) blade(-1, -52.4 + a * 11, 11, 9.4, a === 1 ? 8 : 9)
+  for (let a of [-1, 1]) blade(-1, -52.4 + a * 12.31, 11, 9.4, a === 1 ? 8 : 9)
   for (let j = -8; j <= 8; j++) {
     for (const s of [-1, 1]) {
       let h = 11 + random() * 21
