@@ -61,6 +61,25 @@ test('Entire guided walk works at multiple frame rates', () => {
   }
 })
 
+test('Both shop lanes pass under the bridge and rejoin the upper path', () => {
+  for (const side of [-1, 1])
+    for (const dir of [-1, 1]) {
+      const p = { x: 12 * side, z: 15 * dir, h: 2.01 }
+      move(p, 1.84 * side, 0)
+      move(p, 0, -15 * dir)
+      assert.ok(Math.abs(p.z) < 1e-6)
+      assert.equal(p.h, 2.01)
+      move(p, -6 * side, 0)
+      assert.ok(Math.abs(p.x) >= 12.84)
+      move(p, 6 * side, 0)
+      assert.ok(Math.abs(p.x) <= 14.23)
+      move(p, 0, -15 * dir)
+      move(p, -2.07 * side, 0)
+      assert.ok(Math.abs(p.x) < 12.3 && Math.abs(p.z + 15 * dir) < 1e-6)
+      assert.equal(p.h, 2.01)
+    }
+})
+
 test('The shop entrance connects to the river and both aisles, with solid fixtures', () => {
   const p = { ...views[5] }
   move(p, 18, 0)

@@ -59,8 +59,8 @@ function sprites(list, kind, app, map = null) {
         #if defined(PERSON) || defined(VISITOR)
           vec4 c=texture2D(tex,V);
           #ifdef PERSON
-          float stipple=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))));
-          if(c.a<.52||smoothstep(.85,1.45,D)<stipple)discard;
+          // Skip a passer-by before the camera crosses their cutout.
+          if(c.a<.52||D<1.36)discard;
           #else
           if(c.a<.52)discard;
           #endif
@@ -139,7 +139,7 @@ export function life(b) {
       )
         continue
       if (s > 0 && Math.abs(z - 21) < 3.4) continue
-      let x = s * (10.9 + random() * 2.38)
+      let x = s * (10.77 + random() * 0.4)
       person(x, 2.01, z, pick([1, 2, 3, 8, 11, 5, 7]))
       if (random() > 0.24) person(x + s * 0.22, 2.01, z + 0.75, pick([0, 4, 6, 9, 10]))
       if (random() > 0.73) person(s * 10.87, 2.01, z + 1.5, 4)

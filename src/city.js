@@ -1,41 +1,13 @@
-import { rect, random, pick, rgb } from './builder.js'
+import { rect, random, pick } from './builder.js'
 const PI = Math.PI
 export function buildCity(b, label) {
-  const { box, pole, panel, model } = b
-  function shop(s, z, width, id, depth = 15) {
-    if (s === 1 && z === 30.5) {
-      // This unit has a separate, walkable model. Keep the city seed stable.
-      if ([0, 2, 4, 7].includes(id)) random()
-      return
-    }
-    let x = depth * s
-    const warm = ![1, 6].includes(id)
-    panel(
-      x,
-      3.84,
-      z,
-      width,
-      3.72,
-      (-PI / 2) * s,
-      'shops',
-      rect((id % 2) * 627 + 4, Math.floor(id / 2) * 313 + 4, 620, 306),
-      warm ? [1.18, 1.12, 1.1] : [0.97, 1, 1.13]
-    )
-    box(x - s * 0.15, 5.72, z, 0.6, 0.15, width, 0x46353f)
-    box(x - s * 0.08, 2.07, z, 0.32, 0.09, width, 0x4d4046)
-    for (const k of [-1, 1]) box(x - s * 0.1, 3.87, z + k * width * 0.5, 0.29, 3.76, 0.14, 0x36313b)
-    if ([0, 2, 4, 7].includes(id)) {
-      box(x - s * 0.62, 5.19, z, 1.48, 0.14, width - 0.22, pick([0x7e181d, 0x1d426f, 0xa34c26, 0x291b1a]))
-      for (let i = -1; i <= 1; i += 2) {
-        pole(
-          [x - s, 2, z + i * (width / 2 - 0.38)],
-          [x - s, 5.18, z + i * (width / 2 - 0.38)],
-          0.04,
-          0x353040
-        )
-        model('Lantern', x - s * 0.94, 4.82, z + i * (width / 2 - 0.38), 1.1)
-      }
-    }
+  const { box, pole, panel } = b
+  const units = []
+  function shop(side, z, width, original) {
+    // Leave Tonbori Mart to the walkable store builder. Keep the existing
+    // skyline, lamp and crowd random streams stable across ground-floor edits.
+    if (side !== 1 || z !== 30.5) units.push({ side, z, width, original })
+    if ([0, 2, 4, 7].includes(original)) random()
   }
   function billboard(s, z, w, y, h, key, uv, c = 1, x = 14.52) {
     const X = x * s
@@ -66,7 +38,7 @@ export function buildCity(b, label) {
       let id = pick([0, 1, 2, 3, 4, 5])
       if (s === 1 && i === -2 && id === 5) id = 3
       const end = h + 5.68
-      box((x + 6.04) * s, 1 + end / 2, z, 12, end - 2, 0 + 8.93, 0x323043)
+      box((x + 6.04) * s, (5.61 + end) / 2, z, 12, end - 5.61, 8.93, 0x323043)
       panel(
         s * x,
         5.68 + h / 2,
@@ -111,7 +83,7 @@ export function buildCity(b, label) {
         for (let n = 0; n < 6; n++)
           box((x - 0.504) * s, p - 0.22 + 0.085 * n, q, 0.037, 0.033, 0.83, 0x282437)
       }
-      shop(s, z, 8.94, pick([0, 1, 2, 3, 4, 5, 6, 7]), x)
+      shop(s, z, 8.94, pick([0, 1, 2, 3, 4, 5, 6, 7]))
       if (random() < 0.41)
         blade(
           s,
@@ -156,10 +128,10 @@ export function buildCity(b, label) {
   ]) {
     let w = end - start,
       z = start + w * 0.5
-    const bottom = start === 25 ? 5.56 : 2
+    const bottom = 5.56
     box(22, (bottom + h) / 2, z, 13.76, h - bottom, w - 0.06, 0x26273a)
     panel(22, 1 + h / 2, end, 13.7, h - 2, 0, 'blocks', rect(1027, 20, 250, 1000), [0.69, 0.74, 0.95])
-    shop(1, z, w, pick([2, 3, 4, 5]), 15)
+    shop(1, z, w, pick([2, 3, 4, 5]))
     for (let j = 0; j < 3; j++) {
       box(18 + random() * 7, h + 0.71, z + random() * 3, 1.6, 1.62, 1.9, 0x2b243a)
     }
@@ -200,11 +172,11 @@ export function buildCity(b, label) {
   billboard(1, 41, 9.7, 15.94, 6.9, 'east', [1147, 299, 1337, 164, 1358, 354, 1164, 447], 1.15)
   billboard(1, 41, 9.7, 23.38, 7.58, 'east', [1124, 0, 1316, 0, 1329, 120, 1145, 270], 1.02)
   billboard(1, 50, 7.7, 16.63, 21.7, 'east', [1330, 146, 1425, 48, 1531, 678, 1406, 698], 1.07)
-  billboard(1, 39.6, 6.9, 4.12, 3.49, 'east', [1223, 623, 1369, 602, 1384, 734, 1232, 740], 1.07, 13.81)
+
   for (const z of [25.02, 35.96]) box(14.44, 16.13, z, 0.12, 20.86, 0.12, 0xb9efff, 'flat')
   billboard(-1, 33.5, 10, 17.61, 13.9, 'east', [5, 5, 196, 0, 165, 311, 6, 127], 0.95)
   billboard(-1, 16.8, 8.2, 14.22, 15.8, 'east', [199, 233, 263, 256, 233, 545, 151, 527], 1.13)
-  billboard(-1, -52.4, 19.52, 12.76, 21.5, 'market', undefined, 1.06, 14.31)
+  billboard(-1, -52.4, 19.52, 14.55, 17.92, 'market', rect(0, 0, 1199, 1092), 1.06, 14.31)
   billboard(-1, -52.4, 19.52, 29.85, 12.35, 'wheel', [624, 16, 829, 4, 808, 235, 641, 279], 0.82, 14.31)
   billboard(1, -76.2, 8.86, 14.9, 6.2, 'west', [938, 249, 1111, 211, 1100, 330, 940, 351], 0.99, 14.48)
   for (let a of [-1, 1]) blade(-1, -52.4 + a * 11, 11, 9.4, a === 1 ? 8 : 9)
@@ -224,4 +196,5 @@ export function buildCity(b, label) {
       )
     }
   }
+  return units
 }

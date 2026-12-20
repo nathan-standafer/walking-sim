@@ -153,7 +153,45 @@ export function promenade(b, label) {
             0xb4b7cd
           )
       }
-      box(12 * s, 2.81, 0, 3.85, 3.91, 10.87, 0x1d1825)
+      // Close the back of the steps along the narrow shop lane.
+      const wall = 13.265 * s
+      quad(
+        [
+          [wall, 5.696, 5.51 * f],
+          [wall, 2.045, 12.95 * f],
+          [wall, 2, 12.95 * f],
+          [wall, 2, 5.51 * f],
+        ],
+        0x96857b,
+        'stone',
+        [0, 0, 2.4, 1.19, 2.4, 1.2, 0, 1.2]
+      )
+      box(12.79 * s, 3.398, 5.424 * f, 0.938, 2.804, 0.186, 0x40373b)
+      for (let i = 0; i < 4; i++) {
+        const z = f * (5.566 + 1.624 * i)
+        box(13.29 * s, 2.241, z, 0.05, 0.248, 0.283, 0x221f28)
+        box(13.321 * s, 2.231, z, 0.017, 0.115, 0.219, 0xffbe69, 'flat')
+      }
+    }
+    // Set the abutment back under the span to expose the shop windows.
+    box(11.24 * s, 2.81, 0, 2.33, 3.91, 10.87, 0x1d1825)
+    const wall = 12.413 * s
+    quad(
+      [
+        [wall, 4.73, -5.395],
+        [wall, 4.73, 5.395],
+        [wall, 2, 5.395],
+        [wall, 2, -5.395],
+      ],
+      0x988979,
+      'stone',
+      [0, 0, 3.55, 0, 3.55, 0.9, 0, 0.9]
+    )
+    for (const z of [-4.01, -2, 0, 2, 4.01]) {
+      box(12.451 * s, 3.297, z, 0.105, 2.573, 0.11, 0x45372c, 'steel')
+      box(13.671 * s, 4.13, z, 2.54, 0.081, 0.137, 0x48363b)
+      box(13.459 * s, 4.066, z, 0.602, 0.041, 0.092, 0xffcf83, 'flat')
+      box(12.527 * s, 2.234, z, 0.089, 0.282, 0.097, 0xffcf83, 'flat')
     }
   }
   for (const z of [-117, 85]) {

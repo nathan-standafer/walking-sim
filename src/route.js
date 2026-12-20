@@ -4,6 +4,17 @@ import { martFloor, occupied } from './shop-layout.js'
 export const access = [-100, -72, -31, -15, 15, 42, 63, 75]
 export const planters = [-91, -75, -35, -19, 18, 25, 35, 56, 69]
 export const edge = (x) => 5.5 + 1.35 * Math.max(0, 1 - (x / 11.5) ** 2)
+export const shopViews = [
+  { name: 'Takoyaki stand', x: 11.41, z: 39.2, h: 2.01, yaw: 1.967, pitch: -0.054 },
+  { name: 'Sushi counter', x: 11.31, z: 22.95, h: 2.01, yaw: 1.276, pitch: -0.023 },
+  { name: 'Ramen bar', x: 10.98, z: 49.03, h: 2.01, yaw: 1.72, pitch: -0.042 },
+  { name: 'Teppanyaki', x: -11.38, z: 60.37, h: 2.01, yaw: -1.24, pitch: -0.048 },
+  { name: 'Izakaya', x: -11.29, z: 64.85, h: 2.01, yaw: -2.146, pitch: -0.013 },
+  { name: 'Dining arcade', x: -11.79, z: 76.02, h: 2.01, yaw: -1.67, pitch: -0.024 },
+  { name: 'Bistro', x: -11.39, z: -24.42, h: 2.01, yaw: -1.948, pitch: -0.051 },
+  { name: 'Mini mart', x: -11.95, z: -29.74, h: 2.01, yaw: -1.18, pitch: -0.057 },
+  { name: 'Souvenirs', x: -13.17, z: -51.38, h: 2.01, yaw: -1.797, pitch: -0.11 },
+]
 export const views = [
   { name: 'Glico lights', x: -7.47, z: 51, h: 1.35, yaw: 0.465, pitch: 0.268 },
   { name: 'Ebisubashi', x: 0, z: -6.43, h: 5.71, yaw: 0, pitch: -0.106 },
@@ -14,6 +25,7 @@ export const views = [
   { name: 'Inside the shop', x: 15.92, z: 31.72, h: 2.025, yaw: 0.68, pitch: -0.177 },
   { name: 'Drinks aisle', x: 22.55, z: 31.41, h: 2.025, yaw: 2.936, pitch: -0.225 },
   { name: 'By the railing', x: 10.81, z: 34.24, h: 2.01, yaw: 0.028, pitch: -0.155 },
+  ...shopViews,
 ]
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export const modAngle = (v) => Math.atan2(Math.sin(v), Math.cos(v))
@@ -22,6 +34,8 @@ export function floorAt(x, z, h) {
   const X = Math.abs(x),
     Z = Math.abs(z)
   if (h > 4.3 && X < 14.54 && Z < edge(X) - 0.27) return 5.71
+  // Ground-level passages between the rear of the stairs and the restaurants.
+  if (h < 2.15 && Z < 16.75 && X <= 14.23 && X > (Z < 5.07 ? 12.84 : Z < 13.05 ? 13.58 : 13.45)) return 2.01
   if (X > 10.8 && X < 12.91 && Z >= 4.9 && Z < 13.1) {
     return 2.01 + 3.7 * clamp((13 - Z) / 7.49, 0, 1)
   }
@@ -90,8 +104,9 @@ export const tour = [
   [8.64, 9, -2.86, 0.01],
   [8.64, 27, 2.34, 0.28],
   [8.64, 41, 1.84, 0.36],
-  [8.64, 42, 1.57, 0.18],
-  [12.78, 42, 0.1, 0.05],
+  [8.64, 42, 1.57, 0.12],
+  [12.05, 42, 1.32, -0.08],
+  [12.05, 39, 1.93, -0.07],
   [12.78, 34, 0.42, 0.028],
   [12.78, 30.5, 1.57, 0],
   [16.2, 30.5, 0.87, -0.12],

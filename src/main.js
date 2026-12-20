@@ -1,3 +1,4 @@
+import { buildRiverShops } from './river-shops.js'
 import { buildStore } from './store.js'
 import { visitors } from './visitors.js'
 import { createRenderer } from './renderer.js'
@@ -13,20 +14,22 @@ async function start() {
   const canvas = document.querySelector('canvas')
   const app = createRenderer(canvas)
   const b = await builder(app)
-  buildCity(b, label)
+  const shopfronts = buildCity(b, label)
   promenade(b, label)
   const street = life(b)
   const wheel = detail(b, street, label)
   const updateVisitors = await visitors(app, street)
   const shop = buildStore(b)
+  const updateShops = buildRiverShops(b, shopfronts)
   const boat = b.finish()
   street.finish(boat)
   const { camera } = app
-  const sim = player(canvas, camera)
+  const sim = player(canvas, camera, shopfronts)
   function draw(t = 0) {
     wheel(t)
     updateVisitors(camera, t)
     shop(camera)
+    updateShops(camera)
     boat.position.set(
       1.34 + 0.53 * Math.sin(t * 0.16),
       0.016 * Math.cos(t * 1.92),

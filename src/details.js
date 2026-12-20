@@ -143,9 +143,10 @@ export function detail(b, street, label) {
       box(X - s * 0.16, 0.95, z, 0.24, 0.04, 0.23, 0x74533e)
       box(X - s * 0.16, 1.24, z, 0.29, 0.037, 0.23, 0xaf9487, 'steel')
     }
-    for (let z = -93; z < 78; z += 17) {
+    // Keep posts at party walls, clear of the serving windows.
+    for (const z of [-90, -72, -54, -36, -18, 18, 36, 54, 72]) {
       let x = 13.68 * s
-      if (Math.abs(z) < 17 || (s === 1 && Math.abs(z - 30) < 7)) continue
+      if (s < 0 && z === -54) continue
       pole([x, 2, z], [x, 5.38, z], 0.054, 0x48393e)
       pole([x, 5.36, z], [x - 0.69 * s, 5.61, z], 0.048, 0x584947)
       box(x - 0.71 * s, 5.53, z, 0.34, 0.16, 0.37, 0x373140)

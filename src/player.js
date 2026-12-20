@@ -1,12 +1,14 @@
-import { clamp, move, views, tour, modAngle } from './route.js'
+import { clamp, move, views, shopViews, tour, modAngle } from './route.js'
 import { soundscape } from './audio.js'
 
 const el = (q) => document.querySelector(q)
-export function player(canvas, camera) {
+export function player(canvas, camera, shopfronts) {
   const keys = new Set(),
     dialog = el('dialog'),
     stick = el('#stick')
   const p = { ...views[0] }
+  const firstShop = views.length - shopViews.length
+  let nextShop = 0
   let lean = 0
   let tracking = null,
     joystick = null,
@@ -40,6 +42,7 @@ export function player(canvas, camera) {
   }
   function setView(index, quiet = false) {
     stop()
+    nextShop = index < firstShop ? 0 : (index - firstShop + 1) % shopViews.length
     Object.assign(p, views[index])
     if (index === 0 && camera.aspect < 0.8) {
       p.yaw = 0.647
@@ -72,7 +75,7 @@ export function player(canvas, camera) {
     tell('Guided walk · Move to take over')
   }
   function toggleSound() {
-    audio ??= soundscape()
+    audio ??= soundscape(shopfronts)
     audible = !audible
     audio.enable(audible)
     el('#sound').setAttribute('aria-pressed', audible)
@@ -97,9 +100,14 @@ export function player(canvas, camera) {
   }
   for (const [i, v] of views.entries()) {
     let button = document.createElement('button')
-    button.innerHTML = v.name + '<small>' + (i + 1) + '</small>'
+    button.textContent = v.name
+    if (i < firstShop) {
+      const key = document.createElement('small')
+      key.textContent = i + 1
+      button.append(key)
+    }
     button.onclick = () => setView(i)
-    el('#jumps').append(button)
+    el(i < firstShop ? '#places' : '#windows').append(button)
   }
   if (!document.fullscreenEnabled) el('#full').hidden = true
   for (const [name, fn] of Object.entries({
@@ -115,11 +123,18 @@ export function player(canvas, camera) {
       fn()
     }
   }
-  const shortcuts = { KeyT: guided, KeyF: full, KeyM: toggleSound, KeyH: help, KeyR: () => setView(0) }
+  const shortcuts = {
+    KeyT: guided,
+    KeyF: full,
+    KeyM: toggleSound,
+    KeyH: help,
+    KeyR: () => setView(0),
+    KeyB: () => setView(firstShop + nextShop),
+  }
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const jump = /^Digit[1-9]$/.test(e.code) ? +e.code.slice(5) - 1 : -1
-    if (dialog.open && e.code !== 'KeyH' && !views[jump]) return
+    if (dialog.open && e.code !== 'KeyH' && e.code !== 'KeyB' && !views[jump]) return
     if (shortcuts[e.code] && !e.repeat) shortcuts[e.code]()
     if (views[jump] && !e.repeat) setView(jump)
     if (/^Key[WASD]$|^Arrow|^Shift/.test(e.code)) {

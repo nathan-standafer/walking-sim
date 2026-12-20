@@ -1,6 +1,7 @@
 // A small, entirely local soundscape. Noise is filtered into water, distant
 // traffic, shoe scuffs and overlapping speech-like formants along the banks.
-export function soundscape() {
+export function soundscape(shopfronts) {
+  const grills = shopfronts.filter((shop) => shop.style === 'Takoyaki' || shop.style === 'Teppanyaki')
   const ctx = new AudioContext(),
     out = ctx.createGain()
   out.gain.value = 0
@@ -35,6 +36,7 @@ export function soundscape() {
     return { s, g: g.gain, pan: p.pan, f: filter.frequency }
   }
   const water = layer(1090, 0.06),
+    sizzle = layer(4930, 0, 0, 'noise', 0.75),
     wash = layer(2890, 0.014),
     hull = layer(69, 0, 0, 'triangle'),
     motor = layer(104, 0),
@@ -93,6 +95,23 @@ export function soundscape() {
         m = 1 / (1 + d * d * 0.009)
       const under = player.h < 2 && Math.abs(player.z) < 6
       const side = -Math.sign(player.x) * Math.cos(player.yaw)
+      // Pan the hotplate hiss towards the nearest kitchen. Glass attenuates
+      // the grills inside restaurants more than the open takeaway windows.
+      let loudest = 0,
+        pan = 0
+      for (const grill of grills) {
+        const dx = grill.side * 15 - player.x,
+          dz = grill.z - player.z
+        const dist = Math.hypot(dx, dz, player.h - 2.01)
+        if (dist >= 8) continue
+        const gain = (1 - dist / 8) ** 2 * (grill.style === 'Takoyaki' ? 0.076 : 0.026)
+        if (gain > loudest) {
+          loudest = gain
+          pan = (dx * Math.cos(player.yaw) + dz * Math.sin(player.yaw)) / dist
+        }
+      }
+      smooth(sizzle.pan, pan)
+      smooth(sizzle.g, loudest * (0.88 + 0.084 * Math.sin(t * 9.4) + 0.148 * Math.cos(t * 4.2)), 0.055)
       smooth(hull.s.frequency, 63 + Math.sin(t * 1.6) * 0.86)
       smooth(hull.g, m * 0.044)
       smooth(motor.g, m * 0.61)

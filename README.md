@@ -1,6 +1,6 @@
 # Dōtonbori after dark
 
-A first-person Three.js walk along roughly 190 metres of Osaka’s Dōtonbori canal. Cross Ebisubashi, follow the lower paths under the bridge, or climb the short stairs to Tonbori Mart beneath the Glico sign.
+A first-person Three.js walk along roughly 190 metres of Osaka’s Dōtonbori canal. Cross Ebisubashi, browse the restaurant windows on both banks, or step inside Tonbori Mart beneath the Glico sign.
 
 ![The opening view across the canal toward Ebisubashi and the illuminated signs](progress/final-0.jpg)
 
@@ -19,6 +19,8 @@ npm run dev
 
 Open [the river](http://localhost:5173/) or [the shop entrance](http://localhost:5173/?view=6). To try the store, press **6**, switch on sound with **M** and hold **W**. The doors slide apart, the chime plays, and the river sounds fade as you walk inside. Turn around between the shelves to see the canal through the glass.
 
+For the restaurant row, start at the [takoyaki stand](http://localhost:5173/?view=10) and sidestep past the steaming griddles. Press **B** to cycle through nine shop windows, or use **H** to choose a specific one. On either bank, follow the narrow lane between the shop windows and the bridge stairs to continue beneath Ebisubashi at street level.
+
 | Control | Action |
 | --- | --- |
 | W A S D | Walk and sidestep |
@@ -29,6 +31,7 @@ Open [the river](http://localhost:5173/) or [the shop entrance](http://localhost
 | T | Start or stop the guided walk |
 | M | Toggle ambient sound and footsteps |
 | H | Show controls and viewpoints |
+| B | Cycle through the nine shop views on both banks |
 | F | Toggle fullscreen where supported |
 | 1–5 | Jump to the Glico view, bridge, lanterns, Ferris wheel or riverside shops |
 | 6–9 | Jump to the [entrance](progress/final-5.jpg), [checkout area](progress/final-6.jpg), [drinks aisle](progress/final-7.jpg) or [visitor by the rail](progress/final-8.jpg) |
@@ -58,11 +61,36 @@ To replace a sign, register the image in `builder.js`, find the corresponding `b
 
 Near the store, the floor reflection moves to the tile height. [store-light.js](src/store-light.js) adds a separate camera reflected across the front glass. Its clipping plane keeps the shop interior out of the reflected street view. The final pass adds contact shading near the shop and combines four scales of bloom. [main.js](src/main.js) adjusts render resolution as frame time changes.
 
+### Build the shop windows on both banks
+
+![A takoyaki stand with steaming griddles, overhead lighting and illuminated menus](progress/shop-9.jpg)
+
+The scene has 61 furnished storefronts in addition to Tonbori Mart. That count includes scenery beyond the end railings. The trip photos establish the riverfront. The businesses, menus, room layouts and passages are artistic interpretations. The nine designs repeat with variations in signs, finishes, seating, stock and occupants.
+
+| View | Interior | Capture |
+| --- | --- | --- |
+| [10](http://localhost:5173/?view=10) | Open takoyaki stand | [Griddles](progress/shop-9.jpg) |
+| [11](http://localhost:5173/?view=11) | Sushi counter | [Sushi case](progress/shop-10.jpg) |
+| [12](http://localhost:5173/?view=12) | Ramen bar | [Ticket machine](progress/shop-11.jpg) |
+| [13](http://localhost:5173/?view=13) | Teppanyaki | [Table grills](progress/shop-12.jpg) |
+| [14](http://localhost:5173/?view=14) | Izakaya | [Lanterns and sake](progress/shop-13.jpg) |
+| [15](http://localhost:5173/?view=15) | Dining arcade | [Covered passage](progress/shop-14.jpg) |
+| [16](http://localhost:5173/?view=16) | Bistro | [Table seating](progress/shop-15.jpg) |
+| [17](http://localhost:5173/?view=17) | Mini mart | [Drinks and snacks](progress/shop-16.jpg) |
+| [18](http://localhost:5173/?view=18) | Souvenirs | [Beckoning cats](progress/shop-17.jpg) |
+
+1. **Open the ground floor.** [city.js](src/city.js) starts the building mass above the ceiling and passes each shop’s bank, centre and width to [river-shops.js](src/river-shops.js). The local X axis runs to the viewer’s right, Y points up from the floor and depth increases into the room. The rooms extend 4.9 to 9.8 metres behind the front.
+2. **Separate the visible layers.** Windows, doors, counters, tables, lighting, shelves and cooking equipment have their own geometry. The old storefront artwork supplies selected signs and curtains. Kitchen details use textured walls. Chefs and diners use curved photographic cutouts, with subtle motion, modeled lower legs for seated guests and soft shadows baked onto the floor. Moving sideways reveals the space between these layers.
+3. **Light the windows.** [shopfront.js](src/shopfront.js) shades wood, tile, steel, ceramics and brass. The glass uses a live reflection mirrored across the current bank. Animated noise creates wisps of steam. With sound on, the hiss of the nearest grill moves across the stereo field as you walk.
+4. **Limit drawing work.** The opaque parts of each address share an indexed mesh. Put small props after the call to `room.coarse()` so their triangles drop out beyond 35 metres. The room, main furniture and lighting stay visible across the river. Glass and steam use separate shared batches.
+
+To change a business, adjust the style selection in `buildRiverShops` and the matching viewpoint in [route.js](src/route.js). [venue-art.mjs](tools/venue-art.mjs) draws alternate shop signs, menus and price labels. Regenerate that sheet with `npm run letters -- --venues`. Check the room at an angle, then from the opposite bank and from the adjacent windows.
+
 ### Build a shop the player can enter
 
 ![The cashier, stocked shelves, drinks cases and polished floor of Tonbori Mart](progress/final-6.jpg)
 
-Tonbori Mart is a fictional convenience store. The other shops remain textured façades. The store’s merchandise is scenery.
+Tonbori Mart is a fictional convenience store and the only shop with a walkable interior. Its merchandise is scenery. The other interiors are designed for viewing from the promenade.
 
 1. **Open the building.** In [city.js](src/city.js) the block from Z 25 to 36 starts above the shop ceiling and skips the usual storefront panel. [store.js](src/store.js) fills that space with a floor, walls, ceiling, windows, checkout and fixtures.
 2. **Connect the route.** [shop-layout.js](src/shop-layout.js) supplies shelf positions and dimensions to both the geometry and collision checks. The entrance is centred at X 15, Z 30.5. Each glass panel and its frame move together as the player approaches from either side.
@@ -103,10 +131,12 @@ With the dev server on port 5173, run these in a second terminal. Set `CHROME` t
 | --- | --- |
 | `npm run smoke` | Desktop, keyboard, tour, sound and emulated touch controls |
 | `node tools/check-store.mjs` | Three pedestrian sprites or the optional mesh triangle counts, door and glass alignment, entry and exit |
+| `node tools/check-fronts.mjs` | Render all 61 rooms, check geometry and detail switching, and cycle all nine shop views |
 | `VIEWS=t,6,7,8,9 node tools/benchmark.mjs` | Frame times at a 1920 × 1080 viewport along the tour and at the store |
 | `TAG=review W=1440 H=900 npm run capture -- 0 5 6 7 8` | River and store stills in `progress/`. Capture indices start at zero, so index 5 corresponds to key 6 |
 | `npm run film` | Silent river walkthrough in `progress/Dotonbori.mp4` |
 | `npm run film -- --store` | Silent store walkthrough in `progress/Tonbori-Mart.mp4` |
+| `npm run film -- --shops` | Silent 37-second tour of the bridge lane and nine storefront types in `progress/River-Shops.mp4` |
 
 Video capture uses GStreamer with JPEG decoding and x264 encoding. The local videos, temporary captures, `dist/` and standalone HTML are generated outputs. Git retains the source assets and selected review stills.
 
@@ -116,13 +146,14 @@ Use `npm run build` for a web build in `dist/`. For a single offline file, [the 
 npm run standalone
 BASE_URL="file://$PWD/Dotonbori.html" npm run smoke
 BASE_URL="file://$PWD/Dotonbori.html" node tools/check-store.mjs
+BASE_URL="file://$PWD/Dotonbori.html" node tools/check-fronts.mjs
 ```
 
 ## Rebuild the art assets
 
 - **Waterfront meshes** — `npm run models` runs Blender in the background and rewrites `public/models/river.glb`. The scripts were tested with Blender 5.2.
-- **Lettering** — `npm run letters` uses Chromium and the host’s Japanese fonts to bake `type.png` and `retail.png`. Install Noto Sans CJK JP before regenerating them.
-- **Image textures** — The built-in image generation tool supplied eight textures, including the storefronts, product labels and posters. [The prompt log](tools/texture-prompts.md) records the filenames and prompts. If you regenerate a sheet, check its cell boundaries against the crop coordinates in the source. The tracked PNGs preserve the working layout.
+- **Lettering** — `npm run letters` uses Chromium and the host’s Japanese fonts to bake `type.png`, `retail.png` and `venues.png`. Install Noto Sans CJK JP and Noto Serif CJK JP before regenerating them.
+- **Image textures** — The built-in image generation tool supplied eleven textures, including the storefronts, kitchen walls, staff, menu photographs, product labels and posters. [The prompt log](tools/texture-prompts.md) records the filenames and prompts. If you regenerate a sheet, check its cell boundaries against the crop coordinates in the source. The tracked PNGs preserve the working layout.
 - **Optional people** — Check the [3DPEOPLE terms](https://3dpeople.com/en/terms-and-conditions/) and obtain any required permissions before adapting the models. Obtain the three original ZIP packages separately. Place them outside the repository in one directory with `Juliette`, `Camilo` and `Vivian` in the respective filenames, preserving capitalization. Replace the final argument below with that directory.
 
 ```sh

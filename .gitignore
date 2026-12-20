@@ -13,5 +13,7 @@ dist/
 /Dotonbori.html
 /progress/*
 !/progress/final-[0-8].jpg
+!/progress/shop-9.jpg
+!/progress/shop-1[0-7].jpg
 !/progress/view-0.jpg
 !/progress/second--7.47,3.03,51,.465,.218.jpg

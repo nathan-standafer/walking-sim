@@ -66,10 +66,10 @@ const fragmentShader = /*glsl*/ `
       float streak=pow(max(0.,cos(p.z*2.21+p.x*3.2-p.y*.6)),18.);
       col+=.27*streak;
       alpha=.084+.39*angle+.08*streak;
-      if(p.x<15.2 && cameraPosition.x>=8. && cameraPosition.x<14.87 && abs(cameraPosition.z-30.5)<11.){
+      if(abs(p.x)<15.2 && abs(cameraPosition.x)>=8. && abs(cameraPosition.x)<14.87 && cameraPosition.x*p.x>0.){
         vec4 q=projector*vec4(p,1.);
         vec3 outside=texture2D(reflection,q.xy/q.w*.5+.5).rgb;
-        alpha+=.21;
+        alpha+=.18;
         col=col*.2+outside*.99;
       }
     #elif defined(PRINT)
@@ -111,23 +111,24 @@ function glassReflection(app) {
   let last = -1
   function render(t) {
     const eye = app.camera
+    const bank = Math.sign(eye.position.x)
     if (
-      eye.position.x < 8 ||
-      eye.position.x >= 14.87 ||
-      Math.abs(eye.position.z - 30.5) > 11 ||
+      Math.abs(eye.position.x) < 8 ||
+      Math.abs(eye.position.x) >= 14.87 ||
+      bank * eye.getWorldDirection(direction).x < -0.85 ||
       (t - last >= 0 && t - last < 0.04 && t !== 0)
     )
       return false
     last = t
     camera.copy(eye)
-    camera.position.x = 30 - eye.position.x
+    camera.position.x = bank * 30 - eye.position.x
     eye.getWorldDirection(direction)
     direction.x *= -1
     camera.lookAt(direction.add(camera.position))
     camera.updateMatrixWorld()
     camera.updateProjectionMatrix()
     projector.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-    clip.setComponents(-1, 0, 0, 14.82).applyMatrix4(camera.matrixWorldInverse)
+    clip.setComponents(-bank, 0, 0, 14.8).applyMatrix4(camera.matrixWorldInverse)
     plane.set(clip.normal.x, clip.normal.y, clip.normal.z, clip.constant)
     const m = camera.projectionMatrix.elements
     q.set((Math.sign(plane.x) + m[8]) / m[0], (Math.sign(plane.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14])
