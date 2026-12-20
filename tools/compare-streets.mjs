@@ -6,56 +6,109 @@ const walk = 'https://commons.wikimedia.org/wiki/File:Dotonburi_River_Walk_Namba
 const storefronts = 'https://commons.wikimedia.org/wiki/File:Dotonbori_at_night.JPG'
 const bridge =
   'https://commons.wikimedia.org/wiki/File:View_of_Shinsaibashi-suji_Shopping_Street_from_Ebisubashi_Bridge.jpg'
-const rows = [
-  [
-    '-8.41,3.03,-59,1.27,.31',
-    'Upper floors',
-    'Look above the lanterns',
-    'The new bays have their own depth and floor spacing. Compare the arched windows on the left, the open rooftop sign frames and the steel staircase on the right.',
-    walk,
-    'River Walk, Don Ramey Logan',
-  ],
-  [
-    '0,7.39,-6.29,0,-.25',
-    'Canal',
-    'Follow the railings towards the wheel',
-    'The straight edges now widen into lookouts. You can see the timber beams and piles at the waterline, with different roof heights beyond the far bridge.',
-    river,
-    'Dōtonbori River, Don Ramey Logan',
-  ],
-  [
-    '-9.42,3.03,-16,-.18,-.14',
-    'Boardwalk',
-    'Walk beside the water',
-    'Compare the new deck boards, angled rails and slatted planter seats with the stone path one level above.',
-    walk,
-    'River Walk, Don Ramey Logan',
-  ],
-  [
-    '19',
-    'Shopfronts',
-    'Along the upper path',
-    'Look for the drain along the counters, menu stands, tactile paving, lattice lamps and seating by the steps.',
-    storefronts,
-    'Dōtonbori at night',
-  ],
-  [
-    '18',
-    'Bridge',
-    'Continue straight across Ebisubashi',
-    'The building at the end of the bridge now frames a walkable shopping street. This view faces south. The reference shows the north side, which has its own gate and curved roof.',
-    bridge,
-    'Shinsaibashi-suji from the bridge',
-  ],
-  [
-    '0',
-    'Landmarks',
-    'Back towards Glico',
-    'The landmarks keep their original places. Look under the advertising panels for maintenance walkways, then down to the waterline for the changes to the piers.',
-    river,
-    'Dōtonbori River, Don Ramey Logan',
-  ],
-]
+const rails = process.argv.includes('--rails')
+const detail = 'https://ebisubashi-magazine.com/en/ebisubashi-taiken-clean-2020/'
+const rows = rails
+  ? [
+      [
+        '0,7.39,-5.91,1.16,-.56',
+        'Bridge',
+        'Stone, steel and light',
+        'The curved cap has mineral speckles and recessed joints. The uprights now have rounded shoulders, inset bolts and individual feet.',
+        detail,
+        'Ebisubashi cleanup',
+      ],
+      [
+        '0,7.39,5.92,2.07,-.52',
+        'Opposite side',
+        'The same materials under warmer signs',
+        'The stone catches a different band of storefront light on this side of the bridge. Check the dark seam and the shadow along the paving.',
+        detail,
+        'Ebisubashi cleanup',
+      ],
+      [
+        '.34,7.39,-6.33,.02,-.62',
+        'Close-up',
+        'Looking down from Ebisubashi',
+        'Look for the blue, red and yellow reflections along the rounded edge. The reflections move with the camera in the walk.',
+        detail,
+        'Ebisubashi cleanup',
+      ],
+      [
+        '11.76,3.69,15.14,-.16,.193',
+        'Steps',
+        'At the foot of the stairs',
+        'Look at the return bends, steel collars, metal grain and the color coming off the storefronts.',
+        river,
+        'Dōtonbori River, Don Ramey Logan',
+      ],
+      [
+        '8.61,3.03,30,-2.31,-.407',
+        'Timber',
+        'Timber grips over the canal',
+        'Warm wood grain runs along the handrail. The darker posts have separate shoes, collars and metal fasteners.',
+        walk,
+        'River Walk, Don Ramey Logan',
+      ],
+      [
+        '-8.61,3.03,29.14,.392,.121',
+        'From the water',
+        'Looking back at the span',
+        'The railing picks up the surrounding city lights. The blue light stays under the bridge edge.',
+        river,
+        'Dōtonbori River, Don Ramey Logan',
+      ],
+    ]
+  : [
+      [
+        '-8.41,3.03,-59,1.27,.31',
+        'Upper floors',
+        'Look above the lanterns',
+        'The new bays have their own depth and floor spacing. Compare the arched windows on the left, the open rooftop sign frames and the steel staircase on the right.',
+        walk,
+        'River Walk, Don Ramey Logan',
+      ],
+      [
+        '0,7.39,-6.29,0,-.25',
+        'Canal',
+        'Follow the railings towards the wheel',
+        'The straight edges now widen into lookouts. You can see the timber beams and piles at the waterline, with different roof heights beyond the far bridge.',
+        river,
+        'Dōtonbori River, Don Ramey Logan',
+      ],
+      [
+        '-9.42,3.03,-16,-.18,-.14',
+        'Boardwalk',
+        'Walk beside the water',
+        'Compare the new deck boards, angled rails and slatted planter seats with the stone path one level above.',
+        walk,
+        'River Walk, Don Ramey Logan',
+      ],
+      [
+        '19',
+        'Shopfronts',
+        'Along the upper path',
+        'Look for the drain along the counters, menu stands, tactile paving, lattice lamps and seating by the steps.',
+        storefronts,
+        'Dōtonbori at night',
+      ],
+      [
+        '18',
+        'Bridge',
+        'Continue straight across Ebisubashi',
+        'The building at the end of the bridge now frames a walkable shopping street. This view faces south. The reference shows the north side, which has its own gate and curved roof.',
+        bridge,
+        'Shinsaibashi-suji from the bridge',
+      ],
+      [
+        '0',
+        'Landmarks',
+        'Back towards Glico',
+        'The landmarks keep their original places. Look under the advertising panels for maintenance walkways, then down to the waterline for the changes to the piers.',
+        river,
+        'Dōtonbori River, Don Ramey Logan',
+      ],
+    ]
 if (process.argv.includes('--views')) {
   console.log(rows.map(([view]) => view).join(' '))
   process.exit(0)
@@ -64,19 +117,19 @@ const images = await Promise.all(
   rows.map(async ([view, ...meta]) => {
     const image = async (prefix) =>
       'data:image/jpeg;base64,' + (await readFile('progress/' + prefix + '-' + view + '.jpg', 'base64'))
-    return [...meta, await image('original'), await image('paired')]
+    return [...meta, await image(rails ? 'oldrail' : 'original'), await image(rails ? 'newrail' : 'paired')]
   })
 )
 const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dōtonbori · Street comparison</title>
+<title>Dōtonbori · ${rails ? 'Railings' : 'Street comparison'}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090d15;color:#f8f4e9;font-family:system-ui,sans-serif}
 main{max-width:min(1370px,148vh);width:94vw;margin:20px auto 36px}header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 header{justify-content:space-between;margin-bottom:14px}h1{font-size:clamp(20px,3vw,32px);margin:0;font-weight:540;letter-spacing:-.04em}
 small{font-size:13px;color:#a2bbcc}nav{margin-bottom:16px;gap:6px}button{font:inherit;font-size:14px;border:1px solid #42475a;background:#171e2b;color:#edf2ff;padding:7px 14px;border-radius:20px;cursor:pointer}
 button[aria-pressed=true]{background:#ffd597;color:#1c1720;border-color:#ffc374}button:hover{border-color:#ffd597}button:focus-visible,input:focus-visible{outline:3px solid #ffd597}
-figure{position:relative;aspect-ratio:900/553;margin:0;background:#12131b;--p:50%}img{position:absolute;width:100%;height:100%;display:block}
+figure{position:relative;aspect-ratio:${rails ? '940/564' : '900/553'};margin:0;background:#12131b;--p:50%}img{position:absolute;width:100%;height:100%;display:block}
 #old{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
 i{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:white;box-shadow:0 0 6px #0009;pointer-events:none}
 i:after{content:"↔";display:grid;place-items:center;position:absolute;top:50%;width:38px;height:38px;transform:translate(-50%,-50%);background:white;color:#15141c;font:24px system-ui;border-radius:50%;box-shadow:0 3px 10px #0007}
@@ -121,4 +174,4 @@ shots.forEach(([name],i)=>{
 })
 choose(0)
 </script></html>`
-await writeFile('progress/Compare.html', html)
+await writeFile(rails ? 'progress/Railings.html' : 'progress/Compare.html', html)

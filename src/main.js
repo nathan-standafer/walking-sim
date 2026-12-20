@@ -17,7 +17,7 @@ async function start() {
   const app = createRenderer(canvas)
   const [b, library] = await Promise.all([builder(app), loadCrowd()])
   const shopfronts = buildCity(b, label)
-  promenade(b, label)
+  const rails = promenade(b, label)
   shoppingStreets(b, label)
   const street = life(b)
   const wheel = detail(b, street, label)
@@ -27,6 +27,7 @@ async function start() {
   const updateShops = buildRiverShops(b, shopfronts, occupants)
   const boat = b.finish()
   street.finish(boat)
+  rails.finish()
   const crowd = buildCrowd(app, library, occupants)
   const { camera } = app
   const sim = player(canvas, camera, shopfronts)

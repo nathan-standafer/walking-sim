@@ -53,7 +53,7 @@ To replace a sign, register the image in `builder.js`, find the corresponding `b
 
 ### Give the waterfront physical depth
 
-[The Blender script](tools/model.py) constructs the curved bridge and metal grille, liferings, paper lanterns and sightseeing boat. It exports named, vertex-colored meshes to `public/models/river.glb`. Three.js reuses repeated objects through instancing and combines static geometry by material to reduce draw calls.
+[The Blender script](tools/model.py) constructs the curved bridge structure, liferings, paper lanterns and sightseeing boat. It exports named, vertex-colored meshes to `public/models/river.glb`. Three.js reuses repeated objects through instancing and combines static geometry by material to reduce draw calls.
 
 [walk.js](src/walk.js) builds the paths, rails and stairs. [route.js](src/route.js) uses the current floor height to distinguish walking beneath the bridge from crossing it. Movement is split into steps of at most 8 cm, with X and Z checked separately so the player can slide along a railing. When changing the bridge profile, keep the two `edge` functions in the Blender script and route code in sync.
 
@@ -73,6 +73,16 @@ The linked images are visual references. The new signs, street lengths, geometry
 To adjust the lookouts, edit `landings` in [route.js](src/route.js). Each triple gives the centre along the canal, half the straight section and how far it projects. Use even metres for the first two values to put the bends on rail posts. Both the deck mesh and the player boundary sample `quay()`. The arcade width and walk limit are in the same file.
 
 ![Shinsaibashi-suji gate at the north end of Ebisubashi](progress/updated-21.jpg)
+
+### Inspect the bridge and river railings
+
+Press **H** and choose [Bridge railing](http://localhost:5173/?view=25). Sidestep along the bridge to see the signs reflected in the rounded stone. The [Ebisubashi cleanup photographs](https://ebisubashi-magazine.com/en/ebisubashi-taiken-clean-2020/) and the [canal view](picture_assets/Osaka_Dotonbori_Ebisu_Bridge.jpg) guided the stone joints and flared metal uprights. The simulation combines the cap and grille into one slim railing to keep the river visible.
+
+![Granite cap with recessed joints above brushed metal uprights on Ebisubashi](progress/newrail-24.jpg)
+
+[rails.js](src/rails.js) builds curved profiles, varies the tint by section and runs the wood grain along the promenade grips. The stair rails bend back on themselves at the lower landing. [rail-material.js](src/rail-material.js) renders each bank once at startup and samples those images according to the viewing angle and surface roughness. This keeps highlights moving as you walk. The rail reflections omit passing boats and people.
+
+The CC0 textures are [Granite Tile 03](https://polyhaven.com/a/granite_tile_03) by Charlotte Baglioni, [Fine Grained Wood](https://polyhaven.com/a/fine_grained_wood) by Rob Tuytel and the normal and roughness maps from [Metal 010](https://ambientcg.com/view?id=Metal010) by ambientCG.
 
 ### Reflect the neon and the passing boat
 
@@ -169,6 +179,7 @@ With the dev server on port 5173, run these in a second terminal. Set `CHROME` t
 | `node tools/check-fronts.mjs` | Render all 61 rooms, check geometry and detail switching, and cycle all nine shop views |
 | `VIEWS=t,6,7,8,9 node tools/benchmark.mjs` | Frame times at a 1920 × 1080 viewport along the tour and at the store |
 | `TAG=review W=1440 H=900 npm run capture -- 0 5 6 7 8` | River and store stills in `progress/`. Capture indices start at zero, so index 5 corresponds to key 6 |
+| `npm run film -- --rails` | Silent 18.5-second close-up tour of the bridge, stair rails and river decks in `progress/Railings.mp4` |
 | `npm run film -- --streets` | Silent 33.5-second walkthrough of the decks, façades and both shopping streets in `progress/Streets.mp4` |
 | `npm run film -- --crowd` | Silent 26-second crowd preview in `progress/Crowd.mp4`, including a camera inside the ramen bar |
 | `npm run film` | Silent river walkthrough in `progress/Dotonbori.mp4` |
@@ -185,6 +196,8 @@ TAG=paired W=900 H=553 T=0 npm run capture -- $VIEWS
 node tools/compare-streets.mjs
 # Open progress/Compare.html in a browser.
 ```
+
+For the six railing comparisons, use `node tools/compare-streets.mjs --rails --views` to set `VIEWS`. Capture both sets at `W=940 H=564 T=0` with tags `oldrail` and `newrail`, then run `node tools/compare-streets.mjs --rails` to write `progress/Railings.html`.
 
 Video capture uses GStreamer with JPEG decoding and x264 encoding. The local videos, temporary captures, `dist/` and standalone HTML are generated outputs. Git retains the source assets and selected review stills.
 

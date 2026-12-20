@@ -31,7 +31,16 @@ function rectifier([x, y, b, c, d, e, f, g]) {
 const unitBox = new T.BoxGeometry()
 const V = (...xyz) => new T.Vector3(...xyz)
 export async function builder(app) {
-  const maps = { east, ebisu, west, wheel }
+  const maps = {
+    east,
+    ebisu,
+    west,
+    wheel,
+    granite: '/textures/granite_tile_03_diff_1k.jpg',
+    handrail: '/textures/fine_grained_wood_col_1k.jpg',
+    steelRough: '/textures/Metal010_1K-JPG_Roughness.jpg',
+    steelDetail: '/textures/Metal010_1K-JPG_NormalGL.jpg',
+  }
   for (const name of [
     'blocks',
     'shops',

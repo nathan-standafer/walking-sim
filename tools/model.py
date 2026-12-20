@@ -37,7 +37,8 @@ def finish(name):
     obj=bpy.data.objects.new(name,mesh)
     bpy.context.collection.objects.link(obj)
     verts.clear();faces.clear();colors.clear()
-# Ebisubashi's bulging skirt and brushed-metal grille
+# Ebisubashi's structural skirt. The textured guardrails in src/rails.js
+# follow the same curve, with their own smooth normals and surface UVs.
 def edge(x):
     return 5.5+1.35*(1-(x/11.5)**2) if abs(x)<11.5 else 5.5
 for sign in (-1,1):
@@ -45,21 +46,13 @@ for sign in (-1,1):
         x = -15+.5*j
         def p(u,h,d=0):
             return (u,h,sign*(edge(u)+d))
-        for y1,y2,c,d in [(4.18,4.29,'242849',0),(4.29,4.35,'64669b',.025),(4.35,5.39,'9290af',0),(5.4,5.53,'c8c2d5',.04),(5.53,5.71,'454c6c',0),(5.71,5.88,'8282ac',.01)]:
+        for y1,y2,c,d in [(4.18,4.29,'242849',0),(4.29,4.35,'64669b',.025),(4.35,5.39,'9290af',0),(5.4,5.53,'c8c2d5',.04),(5.53,5.71,'454c6c',0)]:
             face([p(x,y1,d),p(x+.5,y1,d),p(x+.5,y2,d),p(x,y2,d)],c)
         if j%2==0: tube(p(x,4.36,.003),p(x,5.4,.003),.012,'272239',4)
         face([p(x,5.71),p(x+.5,5.71),(x+.5,5.71,0),(x,5.71,0)],'766d79')
         face([p(x,4.18),p(x+.5,4.18),(x+.5,4.18,0),(x,4.18,0)],'151227')
-        if 10.5 <= abs(x+.25) <= 13.5: continue
-        for y,d,r,c in [(5.37,.05,.023,'accbff'),(5.84,0,.03,'d9c3de'),(6.66,0,.036,'969ac2'),(6.8,0,.065,'a9a2b7'),(6.75,.04,.015,'f9edff')]:
-            tube(p(x,y,d),p(x+.5,y,d),r,c)
-        for i in range(3):
-            u=x+i/6
-            def blade(y,w,z):
-                return [p(u+a*w,y,b*.034+z) for a,b in [(1,0),(0,1),(-1,0),(0,-1)]]
-            a,b,c = blade(5.84,.031,0),blade(6.46,.075,.09),blade(6.74,.049,0)
-            rings(a,b,['454265','747292','b3bde4','626085'])
-            rings(b,c,['888bac','bac9fa','eeeeff','a9b0dd'])
+        if not 10.5 <= abs(x+.25) <= 13.5:
+            tube(p(x,5.37,.05),p(x+.5,5.37,.05),.023,'accbff')
     for x in [-10,10]:
         box(x,3,sign*4.96,.76,2.5,.8,'262338')
         tube((x,3.42,sign*4.6),(x*.72,4.18,sign*4.6),.155,'39344b')

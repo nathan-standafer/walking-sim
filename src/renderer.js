@@ -49,10 +49,6 @@ const solid = /*glsl*/ `
         float light=.69+.24*normal.y+.12*normal.x+.06*normal.z;
         c*=spill(P)*light;
         float n=noise(vec2(P.z*2.,P.y*72.+P.x*35.));
-        if(abs(P.x)<7.72 && abs(P.x)>6.15 && P.y>2.39 && P.y<2.56){
-           n=noise(vec2(P.z*3.5,P.x*380.+P.y*461.));
-           c+=vec3(.29,.29,.36)*pow(max(0.,1.-abs(r.y-.56)),5.);
-        }
         c*=.9+n*.2;
         #ifdef MASONRY
           // Small ceramic tiles, grout and rain streaks on the canal fronts.
@@ -83,7 +79,7 @@ const solid = /*glsl*/ `
               c*=rib*glow*(.97+.055*sin(P.z*1.7));
             #endif
             if(abs(P.z)<7.1&&P.y>4.22) {
-               c*=vec3(1.15,1.36,1.38)+.33*cos(P.x*1.5);
+               c*=vec3(.95,1.06,1.08)+.14*cos(P.x*1.5);
                c+=vec3(.13,.17,.26)*exp(-abs(P.y-5.44)*2.);
             }
             if(abs(P.x-boat.x)<2.05&&P.y<2.6){
@@ -148,6 +144,10 @@ const ground = /*glsl*/ `
         tile*=vec3(.76,.78,.87)+vec3(.35,.24,.09)*smoothstep(1.3,3.7,abs(P.z));
         tile+=vec3(.2,.145,.07)*exp(-pow(abs(abs(P.z)-2.83)*2.,2.))*(.61+.39*sin(P.x*2.52));
       }
+      // Contact shadow underneath the curved granite base.
+      float railGap=5.5+1.35*max(0.,1.-P.x*P.x/132.25)-abs(P.z);
+      float railSpan=1.-smoothstep(10.33,10.59,abs(P.x))+smoothstep(13.16,13.3,abs(P.x));
+      tile*=1.-.66*railSpan*exp(-max(.0,railGap-.116)*6.5);
       float sheen=smoothstep(8.5,13.,abs(cameraPosition.x))*smoothstep(6.9,7.31,cameraPosition.y);
       if(sheen>0.){
         vec2 ripple=vec2(noise(uv*87.),noise(uv*116.))-.5;
@@ -188,7 +188,11 @@ const ground = /*glsl*/ `
    float shopPool=exp(-.64*abs(14.92-abs(P.x)))*(.77+.23*cos(P.z*2.1));
    c+=tiles*vec3(1.16,.64,.34)*shopPool;
    c+=tiles*vec3(1.02,1.13,1.18)*exp(-.37*max(0.,15.-P.x))*(1.-smoothstep(4.2,6.5,abs(P.z-30.5)));
-   c*=1.-.44*exp(-length(vec2(abs(P.x)-7.58,mod(P.z+1.,2.)-1.))*5.);
+   if(P.y<1.4){
+      float toRail=(1.-vUv.y)*2.95;
+      float toFoot=length(vec2(toRail-.09,mod(P.z+1.,2.)-1.));
+      c*=1.-.63*exp(-toFoot*4.1)-.22*exp(-toRail*2.);
+   }
    vec2 r=project()+vec2(scatter-.5,noise(uv*150.)-.5)*vec2(.018,.058)*(1.15-puddles*.77);
    vec3 shine=texture2D(reflection,r).rgb;
    float street=smoothstep(7.9,8.5,abs(cameraPosition.x))*smoothstep(6.5,6.9,cameraPosition.y);

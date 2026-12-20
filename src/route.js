@@ -62,6 +62,7 @@ export const views = [
   { name: 'Shinsaibashi-suji', x: -10.35, z: 0.14, h: 5.71, yaw: -1.56, pitch: 0.105 },
   { name: 'Ebisubashi-suji', x: 11.25, z: -0.32, h: 5.71, yaw: 1.546, pitch: 0.084 },
   { name: 'Canal façades', x: -8.41, z: -59, h: 1.35, yaw: 1.27, pitch: 0.31 },
+  { name: 'Bridge railing', x: 0, z: -5.91, h: 5.71, yaw: 1.16, pitch: -0.56 },
 ]
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export const modAngle = (v) => Math.atan2(Math.sin(v), Math.cos(v))

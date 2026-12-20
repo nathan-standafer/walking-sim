@@ -11,6 +11,15 @@ const store = process.argv.includes('--store')
 const crowd = process.argv.includes('--crowd')
 const shops = process.argv.includes('--shops')
 const streets = process.argv.includes('--streets')
+const railShots = process.argv.includes('--rails')
+  ? [
+      [4, 0, [-1.52, 7.39, -5.87, 1.12, -0.41], [1.42, 7.39, -5.91, 0.712, -0.537]],
+      [3.5, 0, [0.89, 7.39, 5.96, 2.062, -0.581], [-1.16, 7.39, 6.12, 2.851, -0.07]],
+      [3.5, 0, [11.91, 3.69, 16.63, -0.29, -0.147], [11.81, 3.69, 13.21, -0.268, 0.266]],
+      [3.75, 0, [8.77, 3.03, 27.49, -2.45, -0.243], [8.45, 3.03, 31.5, -2.142, -0.42]],
+      [3.75, 0, [-8.49, 3.03, 29.46, 0.41, 0.044], [-8.41, 3.03, 25.56, 0.794, 0.195]],
+    ]
+  : null
 const rate = 24
 const viewport = { width: 1600, height: 900 }
 const encoder = spawn(
@@ -42,15 +51,17 @@ const encoder = spawn(
     'faststart=true',
     '!',
     'filesink',
-    streets
-      ? 'location=progress/Streets.mp4'
-      : crowd
-        ? 'location=progress/Crowd.mp4'
-        : shops
-          ? 'location=progress/River-Shops.mp4'
-          : store
-            ? 'location=progress/Tonbori-Mart.mp4'
-            : 'location=progress/Dotonbori.mp4',
+    railShots
+      ? 'location=progress/Railings.mp4'
+      : streets
+        ? 'location=progress/Streets.mp4'
+        : crowd
+          ? 'location=progress/Crowd.mp4'
+          : shops
+            ? 'location=progress/River-Shops.mp4'
+            : store
+              ? 'location=progress/Tonbori-Mart.mp4'
+              : 'location=progress/Dotonbori.mp4',
   ],
   { stdio: ['pipe', 'inherit', 'inherit'] }
 )
@@ -114,7 +125,7 @@ try {
               [4, 3, [0.9, 7.39, 6.38, 3.157, -0.035], [-0.8, 7.39, 6.38, 2.77, 0.145]],
               [4.5, 0, [-8.38, 3.03, 40, 0.919, 0.22], [-8.71, 3.03, 33.8, 1.33, 0.306]],
             ]
-  for (const [duration, start, a, b] of shots) {
+  for (const [duration, start, a, b] of railShots ?? shots) {
     for (let i = 0; i < duration * rate; i++) {
       let u = i / (duration * rate - 1)
       const v = a.map((x, j) => x + (b[j] - x) * (j === 0 || j > 2 ? u * u * (3 - 2 * u) : u))

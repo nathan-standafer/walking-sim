@@ -1,3 +1,4 @@
+import { quayRails } from './rails.js'
 import { rect } from './builder.js'
 import { access, quay, landings } from './route.js'
 
@@ -7,7 +8,7 @@ const pi = Math.PI
 
 // Sample the same edge as floorAt(). Every bend falls on a two-metre
 // post interval, including the diagonal shoulders of the lookouts.
-export function boardwalk(b, s) {
+export function boardwalk(b, s, rails) {
   const { pole, quad, box, panel, model } = b
   for (let z = -150; z <= 150; z += 2) {
     const x = quay(s, z)
@@ -43,10 +44,6 @@ export function boardwalk(b, s) {
       // Bearing beam and cross member visible through gaps between pilings.
       box((x + 8.54) * 0.5 * s, 0.989, z, 8.71 - x, 0.21, 0.167, 0x3e3641)
       pole([X, 1.18, z], [next, 1.18, z + 2], 0.115, 0x3f3945, 'solid', 4)
-      for (const y of [1.55, 1.758, 1.966, 2.174])
-        pole([X, y, z], [next, y, z + 2], 0.014, 0x939399, 'steel', 5)
-      pole([X, 2.376, z], [next, 2.376, z + 2], 0.037, 0x5a5964)
-      pole([X, 2.46, z], [next, 2.46, z + 2], 0.074, 0xb0704f, 'solid', 10)
       // Angled toe plate and lighter margin inside the railing.
       quad(
         [
@@ -58,9 +55,7 @@ export function boardwalk(b, s) {
         0x77665d
       )
     }
-    box(X, 1.852, z, 0.096, 1.022, 0.091, iron, 'steel')
-    box(X, 1.404, z, 0.192, 0.101, 0.153, 0x5f5860, 'steel')
-    box(X, 2.371, z, 0.14, 0.123, 0.156, 0x797270, 'steel')
+    quayRails(rails, X, s * (quay(s, z + 2) + 0.095), z)
     if (z % 4 === 0 || x < 7.49) {
       const post = (x + 0.174) * s
       pole([post, -0.14, z], [post, 1.16, z], 0.159, 0x37333b, 'solid', 8)
@@ -76,7 +71,7 @@ export function boardwalk(b, s) {
     if ((z % 20 === 6 || z % 20 === -12) && x === 7.5)
       model('Lifering', s * 7.44, 1.88, z, 1, s === 1 ? 0 : pi)
     if (Math.abs(z) > 14 && !access.some((a) => Math.abs(z - a) < 1.5))
-      box(s * 10.37, 2.45, z, 0.078, 0.92, 0.08, 0x6b626b, 'steel')
+      rails.fitting(s * 10.37, 2.45, z, 0.072, 0.92, 0.066, 0x443e38)
   }
   for (const [i, [z]] of landings[s].entries()) {
     const x = quay(s, z)

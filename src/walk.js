@@ -1,7 +1,9 @@
+import { railings, stairRail } from './rails.js'
 import { boardwalk, streetFurniture } from './waterfront.js'
 import { access, edge } from './route.js'
 export function promenade(b, label) {
   const { box, pole, quad, panel, model } = b
+  const rails = railings(b)
   model('Ebisu', 0, 0, 0)
   for (let i = -15; i < 15; i++) {
     const x = i + 1
@@ -31,7 +33,7 @@ export function promenade(b, label) {
         0xffffff,
         'ground'
       )
-    boardwalk(b, s)
+    boardwalk(b, s, rails)
     streetFurniture(b, s)
     strip(11.5, 15.72, 2.01)
     box(13.98 * s, 1, 0, 4.96, 2, 300, 0x393040)
@@ -63,7 +65,13 @@ export function promenade(b, label) {
       )
       if (Math.abs(z) > 13)
         for (let y of [2.19, 2.44, 2.64, 2.91])
-          pole([s * 10.37, y, last], [s * 10.37, y, last + l], y === 2.91 ? 0.049 : 0.012, 0x827888)
+          rails.tube(
+            [s * 10.37, y, last],
+            [s * 10.37, y, last + l],
+            y === 2.91 ? 0.044 : 0.012,
+            y === 2.91 ? 0x93836c : 0x605e5d,
+            y === 2.91 ? 18 : 6
+          )
       if (a < 150) {
         for (let j = 0; j < 4; j++) {
           let x = (10.38 + j * 0.32) * s,
@@ -72,8 +80,12 @@ export function promenade(b, label) {
           box(x - 0.158 * s, Y - 0.02, a, 0.036, 0.041, 2.77, 0xbabccc, 'steel')
         }
         for (const f of [-1, 1]) {
-          box(s * 10.36, 2.19, a + 1.36 * f, 0.071, 1.52, 0.072, 0x73717b, 'steel')
-          pole([s * 10.19, 2.34, a + 1.36 * f], [s * 11.57, 2.94, a + 1.36 * f], 0.038, 0x88839a)
+          rails.fitting(s * 10.36, 2.19, a + 1.36 * f, 0.071, 1.52, 0.072, 0x554e49)
+          const side = a + 1.36 * f
+          rails.capped([s * 10.19, 2.34, side], [s * 11.57, 2.94, side], 0.038, 0x938c83, 16)
+          rails.fitting(s * 11.49, 2.447, side, 0.067, 0.886, 0.071, 0x605755)
+          rails.fitting(s * 11.49, 2.039, side, 0.14, 0.06, 0.132, 0x625a50)
+          rails.fitting(s * 10.36, 2.905, side, 0.094, 0.103, 0.109, 0x746b5d)
         }
       }
       last = a + 1.4
@@ -115,19 +127,8 @@ export function promenade(b, label) {
         box(X, Y - 0.137, Z, 2.81, 0.273, 0.34, 0x9491a8)
         box(X, Y - 0.018, Z + f * 0.16, 2.83, 0.036, 0.042, 0xc2caff, 'steel')
         if (j % 2 === 0) box(X, Y - 0.098, Z + f * 0.174, 1.24, 0.062, 0.024, 0xeef4ff, 'flat')
-        for (const a of [-1, 1]) {
-          box(X + 1.32 * a, Y + 0.32, Z, 0.092, 1.38, 0.066, 0x7978a1, 'steel')
-        }
       }
-      for (const a of [-1, 1]) {
-        for (let dy of [-0.32, 0.36, 0.99])
-          pole(
-            [X + 1.32 * a, 5.83 + dy, 5.42 * f],
-            [X + 1.32 * a, 2.01 + dy, 12.97 * f],
-            dy < 0 ? 0.179 : 0.058,
-            0xb4b7cd
-          )
-      }
+      for (const a of [-1, 1]) stairRail(rails, X + 1.32 * a, f)
       // Close the back of the steps along the narrow shop lane.
       const wall = 13.265 * s
       quad(
@@ -188,4 +189,5 @@ export function promenade(b, label) {
       box(i, 6.29, z - Math.sign(z) * 3.5, 0.07, 1.09, 0.09, 0x746e87, 'steel')
     box(0, 6.82, z - Math.sign(z) * 3.5, 31, 0.098, 0.11, 0x9896ad, 'steel')
   }
+  return rails
 }
