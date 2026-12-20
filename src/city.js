@@ -18,12 +18,12 @@ export function buildCity(b, label) {
       box(X - 0.026 * s, y + a * (h / 2 + 0.07), z, 0.12, 0.095, w + 0.27, 0x62627c, 'steel')
       box(X - 0.026 * s, y, z + a * (w / 2 + 0.07), 0.12, h + 0.2, 0.11, 0x666890, 'steel')
     }
-    if (w > 4 && key !== 'market') serviceWalk(b, s, x, z, y - h * 0.5, w)
+    if (w > 4) serviceWalk(b, s, x, z, y - h * 0.5, w)
   }
   function blade(s, z, y, h, i, depth = 15) {
     let w = h * pick([0.145, 0.174, 0.212, 0.32]),
       x = s * (depth - w / 2 - 0.74)
-    if (s < 0 && Math.abs(z + 52.4) < 10.2) return
+    if (s < 0 && ((z > -89.55 && z < -40.2) || Math.abs(z + 24.1) < 2)) return
     box(x, y, z, w + 0.18, h + 0.21, 0.42, 0x291e32)
     for (let f of [-1, 1]) {
       panel(x, y, z + f * 0.215, w, h, f === 1 ? 0 : PI, 'type', label(i), [1.08, 1.05, 1.06])
@@ -42,8 +42,10 @@ export function buildCity(b, label) {
       if (s === 1 && i === -2 && id === 5) id = 3
       const lot = parcel(s, i, h, id)
       const { front: x, end } = lot
-      buildUpper(b, lot, [pick([1, 3, 4]), pick([1, 3, 4])])
-      if (i % 3 === 0) {
+      const custom = s < 0 && i >= -10 && i <= -8
+      const returns = [pick([1, 3, 4]), pick([1, 3, 4])]
+      if (!custom) buildUpper(b, lot, returns)
+      if (!custom && i % 3 === 0) {
         pole([s * (x + 2), end, lot.z], [s * (x + 2), end + 4, lot.z], 0.041, 0x888996)
         box(s * (x + 2), end + 4, lot.z, 0.12, 0.13, 0.12, 0xff172e, 'flat')
       }
@@ -60,7 +62,7 @@ export function buildCity(b, label) {
         )
       if (random() < 0.28 || i === -2) {
         const idx = pick([3, 4, 5, 7, 9, 11, 14, 19])
-        if (!lot.wheel)
+        if (!custom && !lot.wheel && !(s < 0 && (i === -3 || i === -2)))
           billboard(
             s,
             lot.z + lot.width * 0.299,
@@ -75,7 +77,7 @@ export function buildCity(b, label) {
       }
       if (random() < 0.35) {
         const pickId = pick([26, 27, 30, 31])
-        if (!lot.wheel) roofSign(b, lot, label, pickId)
+        if (!custom && !lot.wheel) roofSign(b, lot, label, pickId)
       }
       box(s * (x + 18), 14, lot.z, 15, 27 + random() * 18, lot.width, 0x171526)
     }
@@ -149,17 +151,10 @@ export function buildCity(b, label) {
   for (const z of [25.02, 35.96]) box(14.44, 16.13, z, 0.12, 20.86, 0.12, 0xb9efff, 'flat')
   billboard(-1, 33.5, 10, 17.61, 13.9, 'east', [5, 5, 196, 0, 165, 311, 6, 127], 0.95)
   billboard(-1, 16.8, 8.2, 14.22, 15.8, 'east', [199, 233, 263, 256, 233, 545, 151, 527], 1.13)
-  // The illuminated sign sits on the station fascia. Split its artwork
-  // from the upper floors so none of the moving cars obscures the name.
-  billboard(-1, -52.4, 14.12, 7.31, 3.21, 'market', rect(1, 789, 1198, 303), 1.12, 10.69)
-  box(-12.8, 7.32, -52.4, 3.65, 3.48, 14.26, 0x342d36)
-  billboard(-1, -52.4, 14.32, 24.54, 9.11, 'market', rect(0, 456, 1199, 332), 0.99, 13.98)
-  billboard(-1, -52.4, 19.52, 33.2, 7.91, 'market', rect(0, 0, 1199, 456), 0.78, 14.31)
-  billboard(-1, -52.4, 13.81, 11.3, 4.11, 'market', rect(30, 8, 1141, 243), 0.63, 14.31)
-  box(-15.2, 22.35, -52.4, 1.04, 33.56, 24.21, 0x414150)
-  for (let k = -60; k <= 60; k++) box(-14.625, 22.35, -52.4, 0.11, 33.48, 0.032, 0x625f68)
   billboard(1, -76.2, 8.86, 14.9, 6.2, 'west', [938, 249, 1111, 211, 1100, 330, 940, 351], 0.99, 14.48)
-  for (let a of [-1, 1]) blade(-1, -52.4 + a * 12.31, 11, 9.4, a === 1 ? 8 : 9)
+  // The station replaces two generic projecting signs.
+  random()
+  random()
   for (let j = -8; j <= 8; j++) {
     for (const s of [-1, 1]) {
       let h = 11 + random() * 21

@@ -1,3 +1,4 @@
+import { cruisePose } from './route.js'
 import { buildCrowd, loadCrowd } from './crowd.js'
 import { buildRiverShops } from './river-shops.js'
 import { buildStore } from './store.js'
@@ -42,11 +43,9 @@ async function start() {
     updateVisitors(camera, t)
     shop(camera)
     updateShops(camera)
-    boat.position.set(
-      1.34 + 0.53 * Math.sin(t * 0.16),
-      0.016 * Math.cos(t * 1.92),
-      22 - ((t * 1.95 + 144) % 283) + 144
-    )
+    const cruise = cruisePose(t)
+    boat.position.set(cruise.x, 0.016 * Math.cos(t * 1.92), cruise.z)
+    boat.rotation.y = cruise.yaw
     boat.rotation.z = 0.007 * Math.sin(t * 1.63)
     crowd.update(camera, t, boat)
     app.draw(t, boat)
@@ -61,6 +60,8 @@ async function start() {
       setView(v) {
         if (Array.isArray(v)) {
           sim.stop()
+          camera.fov = v[5] ?? (camera.aspect < 1 ? 78 : 65)
+          camera.updateProjectionMatrix()
           camera.position.set(...v.slice(0, 3))
           camera.rotation.set(v[4], -v[3], 0, 'YXZ')
         } else sim.setView(v, true)

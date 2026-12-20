@@ -1,6 +1,6 @@
 # Generated material sources
 
-Created with the built-in image generation tool. Each heading is relative to public/textures.
+Created with the built-in image generation tool. Paths are relative to public/textures unless indicated otherwise.
 
 ## shops.png
 
@@ -45,3 +45,11 @@ A square UV texture atlas for a realistic 3D environment, two columns and THREE 
 ## dishes.png
 
 A perfectly SQUARE professional food photography sheet for Japanese Osaka restaurant menu lightboxes in a game. An edge-to-edge EXACT 2 columns x 3 rows grid of 6 beautiful, high resolution ultra-detailed WIDE landscape photos, all same size, touching at their edges with ZERO gutters, margins, lines or border. Photography only, absolutely NO typography, no writing, no human, no text. Intense appetizing realistic Japanese food photography, dark black background, warm amber highlights and extreme detail with luscious sauce, dynamic and delicious. Top left cell: CLOSEUP of six crispy golden takoyaki balls covered in glossy dark sauce, thin white zigzags of mayonnaise, HEAPED CHOPPED GREEN SCALLIONS. Top right cell: closeup of six crispy takoyaki balls with melted golden cheese, dark sauce, fine bonito flakes dancing over the top. Middle left: closeup of six more takoyaki balls, topped with salmon pink spicy mentaiko mayonnaise sauce thin zigzags and finely shredded nori. Middle right: white bowl of Hakata tonkotsu ramen with creamy broth noodles, chashu pork, sliced egg with deep orange yolk, scallions, dark background. Bottom left: closeup of Japanese okonomiyaki savory pancake with dark glistening sauce, creamy mayonnaise in waves, bonito, pickled ginger, on hot dark steel griddle. Bottom right: exquisite selection of glossy raw tuna, salmon, shrimp nigiri sushi on a dark plate, focus on the silver and orange fish. All full bleed, each image filled completely with food, the top row is both takoyaki.
+
+## fortune.png
+
+Straight front elevation of an original, hand-painted fiberglass architectural relief of Ebisu, the Japanese fisherman god of fortune. Show a seated and smiling older man with large golden cheeks, crescent eyes, black moustache and pointed goatee, a folded black eboshi cap, ornate turquoise kimono and ivory trousers. Place a scarlet sea bream on the viewer’s left and a large yellow tied money sack on the right. Use one connected silhouette, warm uplighting, scuffs in the enamel, dark crevices and a transparent background. Omit the base, lettering and branding. Keep the square crop aligned to the facial features and other volumes in [fortune.js](../src/fortune.js).
+
+## tools/art/sakura.png (repository root)
+
+Make an original vertical 2 by 3 confectionery advertisement. Use a front-facing print layout with hot pink borders, cream headline area and a magenta footer. Photograph three skewers of pink, ivory and green hanami dango on a lacquer plate with tea and cherry blossoms. Set the headline in raspberry brush lettering reading “大阪で、ひとやすみ”. Use “甘味処 さくら” and “SAKURA • DOTONBORI” for the white footer type. Bake this artwork into the sign atlas with [street-art.mjs](street-art.mjs).

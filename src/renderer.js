@@ -22,6 +22,7 @@ const preamble = /*glsl*/ `
  uniform sampler2D tex,grain;
  uniform float time,clip;
  uniform vec2 boat;
+ uniform float heading;
  vec3 mist(vec3 col,float d){
     float f=1.-exp(-max(0.,d-12.)*.004);
     return mix(col,vec3(.115,.122,.217)+vec3(.061,.035,.036)*exp(-abs(P.y)*.09),f);
@@ -50,6 +51,17 @@ const solid = /*glsl*/ `
         c*=spill(P)*light;
         float n=noise(vec2(P.z*2.,P.y*72.+P.x*35.));
         c*=.9+n*.2;
+        #ifdef TRUSS
+          float lamp=exp(-.0028*pow(abs(P.y-25.),2.));
+          vec3 gold=vec3(.876,.833,.74)*tint;
+          c=gold*(.48+.27*normal.x+.1*normal.z+.16*normal.y+.25*lamp);
+          c+=vec3(.164,.13,.058)*pow(max(0.,r.x),9.);
+        #endif
+        #ifdef ALUMINUM
+          float band=.06*sin(P.z*1.47+r.z*2.7)+.12*pow(max(0.,1.-abs(r.y-.07)),8.);
+          c=tint*vec3(.805,.756,.73)*(.88+band+.09*n);
+          c+=vec3(.065,.041,.021)*exp(-abs(P.y-8.1)*1.1);
+        #endif
         #ifdef MASONRY
           // Small ceramic tiles, grout and rain streaks on the canal fronts.
           vec2 wall=vec2(P.x+P.z,P.y);
@@ -79,12 +91,13 @@ const solid = /*glsl*/ `
               c*=rib*glow*(.97+.055*sin(P.z*1.7));
             #endif
             if(abs(P.z)<7.1&&P.y>4.22) {
-               c*=vec3(.95,1.06,1.08)+.14*cos(P.x*1.5);
+               c*=mix(vec3(.95,1.06,1.08),vec3(1.39,1.12,.82),1.-smoothstep(-5.,0.,P.z))+.14*cos(P.x*1.5);
                c+=vec3(.13,.17,.26)*exp(-abs(P.y-5.44)*2.);
             }
-            if(abs(P.x-boat.x)<2.05&&P.y<2.6){
+            if(length(P.xz-boat)<5.52&&P.y<2.6){
                c=pow(tint,vec3(.5))*vec3(.83,.76,.73)*(.84+.21*normal.y+.15*normal.z);
                c+=vec3(.043,.037,.088)*sin(P.z*2.76);
+               if(abs(P.y-1.78)<.034&&tint.r>.8)c=vec3(1.32,1.04,.65);
                c*=smoothstep(-.28,.52,P.y);
             }
         #endif
@@ -112,7 +125,11 @@ const solid = /*glsl*/ `
             c+=vec3(.05,.084,.11)*pow(max(0.,band),9.);
        #endif
     #endif
-    gl_FragColor=vec4(mist(c,distanceToEye),1.);
+    #ifdef GUARD
+      gl_FragColor=vec4(mist(c,distanceToEye),.34);
+    #else
+      gl_FragColor=vec4(mist(c,distanceToEye),1.);
+    #endif
  }`
 
 // Both reflective surfaces sample renders from mirrored virtual eyes. Their
@@ -201,6 +218,16 @@ const ground = /*glsl*/ `
    gl_FragColor=vec4(mist(c,d),1.);
  }`
 const river = /*glsl*/ `
+ // Long glints from the brightest signs. Project the reflected view
+ // through the rippled surface to the individual fixtures on shore.
+ float glint(vec3 light, vec2 ray, float slope, float wave) {
+   vec3 gap=light-P;
+   float along=dot(gap.xz,ray);
+   float across=dot(gap.xz,vec2(-ray.y,ray.x))-wave*along;
+   float width=.86+.029*max(0.,along);
+   float aim=(gap.y-slope*along)/(.1*max(0.,along)+1.);
+   return smoothstep(0.,5.,along)*exp(-.63*across*across/(width*width)-.26*aim*aim);
+ }
  void main(){
     vec2 uv=project();
     vec2 q=P.xz;
@@ -211,22 +238,39 @@ const river = /*glsl*/ `
     float n=noise(a*vec2(1.6,6.8)-vec2(.34,2.1)*t+wind*.86);
     float f=noise(q*vec2(3.4,19.)+vec2(-.4,3.5)*t+n*.91);
     float k=noise((q.yx+vec2(.05,.09)*t)*vec2(34.,11.)+vec2(f,n)*.6);
-    float lateral=abs(q.x-boat.x), aft=q.y-boat.y;
+    vec2 delta=q-boat;
+    vec2 axis=vec2(sin(heading),cos(heading));
+    float lateral=abs(dot(delta,vec2(axis.y,-axis.x))), aft=dot(delta,axis);
+    float calm=1.-smoothstep(17.,48.,abs(P.z+48.));
     float wake=exp(-.95*abs(lateral-1.87-.19*aft))*smoothstep(-6.,.4,aft)*exp(-max(aft,0.)*.063);
     float dy=(wind-.5)*.037+(n-.5)*.071+(f-.5)*.053+(k-.5)*.032;
-    dy+=wake*.11*sin(12.*lateral-3.*aft+t*2.+n);
+    dy*=1.-.54*calm;
+    dy+=wake*.082*sin(12.*lateral-3.*aft+t*2.+n);
     float dx=((f-.5)*.027+(wind-.5)*.015+(k-.5)*.011);
-    vec2 distortion=vec2(dx,dy)*(.5+smoothstep(0.,12.,d)*.6)*(1.-.54*smoothstep(23.,74.,d));
+    vec2 distortion=vec2(dx*(1.-.63*calm),dy)*(.5+smoothstep(0.,12.,d)*.6)*(1.-.54*smoothstep(23.,74.,d));
     vec2 coord=uv+distortion;
     float boatDist=length(vec2(lateral,abs(aft)*.43));
-    coord.y+=.068*smoothstep(.0,2.8,7.5-abs(P.x))*smoothstep(2.5,6.,boatDist);
+    coord.y+=mix(.068,.018,calm)*smoothstep(.0,2.8,7.5-abs(P.x))*smoothstep(2.5,6.,boatDist);
     vec3 c=texture2D(reflection,coord).rgb;
     vec3 soft=texture2D(reflection,coord+vec2(.002,.014)).rgb+texture2D(reflection,coord-vec2(.002,.014)).rgb;
     c=.66*c+.17*soft;
     c+=.135*(texture2D(reflection,coord+vec2(0.,.052)).rgb+texture2D(reflection,coord-vec2(0.,.052)).rgb);
     c=c*vec3(.88,.93,1.02)+vec3(.004,.018,.026);
+    c=mix(c,max(vec3(.009,.013,.015),c*vec3(.94,.887,.79)-vec3(.073,.067,.056)),calm);
+    c+=vec3(.38,.245,.092)*exp(-1.9*abs(lateral-1.86))*(1.-smoothstep(3.7,5.2,abs(aft)))*(.76+.45*n);
     c*=.97+(f-.5)*.32;
-    c+=wake*(.05+.61*smoothstep(.58,.82,k))*vec3(.55,.74,.89);
+    c+=wake*(.04+.33*smoothstep(.58,.82,k))*vec3(.55,.74,.89);
+    if(calm>.0) {
+      vec3 eye=cameraPosition-P;
+      vec2 ray=-normalize(eye.xz);
+      float slope=eye.y/length(eye.xz)+.76*(n-.5)+.31*(f-.5);
+      float wave=.064*(f-.5)+.031*(k-.5);
+      vec3 sparkle=vec3(1.,.71,.24)*glint(vec3(-9.96,6.7,-52.4),ray,slope,wave);
+      sparkle+=vec3(.75,.59,.46)*glint(vec3(-13.86,9.2,-66.4),ray,slope,wave);
+      sparkle+=vec3(.71,.78,.99)*glint(vec3(-12.78,9.5,-24.1),ray,slope,wave);
+      sparkle+=vec3(.72,.47,.28)*glint(vec3(-12.78,6.3,-15.2),ray,slope,wave);
+      c+=calm*sparkle*(.15+.94*k*k)*smoothstep(1.3,2.19,boatDist);
+    }
     c*=.54+.46*smoothstep(0.,.87,7.49-abs(P.x));
     gl_FragColor=vec4(c,1.);
  }`
@@ -235,7 +279,11 @@ const sky = /*glsl*/ `
     vec3 dir=normalize(P-cameraPosition);
     float haze=pow(1.-clamp(abs(dir.y),0.,1.),4.);
     float n=noise(dir.xz*7.+dir.y*5.)*.7+noise(dir.xz*31.+dir.y*32.)*.3;
-    gl_FragColor=vec4(vec3(.009,.009,.041)+vec3(.105,.076,.163)*haze*(n+.5)+vec3(.017,.014,.049)*n,1.);
+    vec3 night=vec3(.009,.009,.041)+vec3(.105,.076,.163)*haze*(n+.5)+vec3(.017,.014,.049)*n;
+    float cityLight=noise(dir.xz*3.+dir.y*3.);
+    vec3 clouds=vec3(.051,.044,.052)+vec3(.045,.036,.032)*cityLight;
+    clouds+=vec3(.081,.065,.132)*pow(haze,.65)*(.65+.56*n);
+    gl_FragColor=vec4(mix(night,clouds,smoothstep(13.,57.,-cameraPosition.z)),1.);
  }`
 const screenVertex = `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`
 const downsample = `
@@ -320,7 +368,7 @@ export function createRenderer(canvas) {
   grain.wrapS = grain.wrapT = T.RepeatWrapping
   grain.magFilter = grain.minFilter = T.LinearFilter
   grain.needsUpdate = true
-  const shared = { grain: U(grain), time: U(0), clip: U(-100), boat: U(new T.Vector2()) }
+  const shared = { grain: U(grain), time: U(0), clip: U(-100), boat: U(new T.Vector2()), heading: U(0) }
   function surface(code, defs = {}, uniforms = {}) {
     return new T.ShaderMaterial({
       side: T.DoubleSide,
@@ -339,6 +387,9 @@ export function createRenderer(canvas) {
           ? {}
           : {
               SURFACE: 1,
+              ...(kind === 'truss' ? { TRUSS: 1 } : {}),
+              ...(kind === 'aluminum' ? { ALUMINUM: 1 } : {}),
+              ...(kind === 'guard' ? { GLASS: 1, GUARD: 1 } : {}),
               ...(kind === 'masonry' ? { MASONRY: 1 } : {}),
               ...(kind === 'steel'
                 ? { STEEL: 1 }
@@ -384,7 +435,7 @@ export function createRenderer(canvas) {
     let w = innerWidth,
       h = innerHeight
     camera.aspect = w / h
-    camera.fov = camera.aspect < 1 ? 78 : 65
+    camera.fov = camera.userData.fov ?? (camera.aspect < 1 ? 78 : 65)
     camera.updateProjectionMatrix()
     const factor = Math.min(devicePixelRatio, Math.sqrt(2800000 / (w * h))) * scale
     w = Math.round(w * factor)
@@ -411,10 +462,12 @@ export function createRenderer(canvas) {
     reflectedAt = -10
   function draw(t, boat) {
     shared.time.value = t
+    shared.heading.value = boat.rotation.y
     shared.boat.value.set(boat.position.x, boat.position.z)
     skies.position.copy(camera.position)
     camera.updateMatrixWorld()
-    const key = camera.matrixWorld.elements.join(',') + colorRT.width + ':' + colorRT.height
+    const key =
+      camera.matrixWorld.elements.join(',') + ':' + camera.fov + ':' + colorRT.width + ':' + colorRT.height
     water.visible = paving.visible = false
     if (previous !== key || t - reflectedAt > 0.066) {
       if (app.shopTile) app.shopTile.visible = false

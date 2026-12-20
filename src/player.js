@@ -46,7 +46,10 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
   function setView(index, quiet = false) {
     stop()
     nextShop = !shopViews.includes(views[index]) ? 0 : (index - firstShop + 1) % shopViews.length
-    const { follow, ...view } = views[index]
+    const { follow, fov, ...view } = views[index]
+    camera.userData.fov = fov
+    camera.fov = fov ?? (camera.aspect < 1 ? 78 : 65)
+    camera.updateProjectionMatrix()
     Object.assign(p, view)
     if (follow) following = ascendingCar(clock, occupiedCars)
     if (index === 0 && camera.aspect < 0.8) {

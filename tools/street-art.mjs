@@ -1,15 +1,16 @@
 // Original lettering for the two shopping street gateways and the riverside.
 // Bake once so Japanese type works even on machines without the fonts.
 import { chromium } from 'playwright'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/chromium' })
 try {
   const page = await browser.newPage()
-  const art = await page.evaluate(() => {
+  const poster = await readFile(new URL('./art/sakura.png', import.meta.url), 'base64')
+  const art = await page.evaluate(async (poster) => {
     const canvas = document.createElement('canvas')
     canvas.width = 2048
-    canvas.height = 1792
+    canvas.height = 3072
     const c = canvas.getContext('2d')
     const fill = (x, y, w, h, color) => {
       c.fillStyle = color
@@ -131,13 +132,117 @@ try {
       }
       c.restore()
     }
-    text('道頓堀大観覧車', 534, 94, 82, '#9c2721', 518, true)
-    text('D O T O N B O R I', 534, 177, 49, ink, 465)
-    fill(846, 43, 5, 170, '#af471e')
-    text('えびすタワー', 1310, 122, 165, ink, 821)
+    text('動かへんて思てた？', 1024, 130, 175, ink, 1456)
     c.restore()
+
+    // Station fascia, with a separate small sign mounted on the silver bow.
+    fill(0, 1792, 2048, 256, '#0c0c12')
+    for (const x of [33, 1618]) for (let i = 0; i < 3; i++) fill(x, 1848 + 55 * i, 397, 33, '#ffdc1a')
+    c.lineJoin = 'round'
+    text('ドン・キホーテ', 1024, 1922, 208, '#ffdb13', 1092)
+    c.lineWidth = 10
+    c.strokeStyle = '#ffdb13'
+    c.strokeText('ドン・キホーテ', 1024, 1912, 1092)
+    fill(0, 2048, 768, 176, '#16151a')
+    text('驚安の殿堂', 384, 2137, 149, '#fff7e9', 741)
+
+    // Individually framed shop lanterns and an illustrated sushi chef.
+    const paper = '#fff0ce'
+    for (const [i, ch] of [...'がんこ寿司'].entries()) {
+      const x = 768 + i * 256
+      fill(x, 2048, 256, 256, paper)
+      c.save()
+      c.translate(x + 128, 2178)
+      c.rotate([-0.12, 0.13, -0.06, 0.08, -0.04][i])
+      text(ch, 0, 0, 217, '#321d16', 220, true, 900)
+      c.strokeStyle = '#321d16'
+      c.lineWidth = 6
+      c.strokeText(ch, 0, -11, 220)
+      c.restore()
+    }
+    fill(768, 2304, 256, 256, paper)
+    function oval(x, y, rx, ry, col, stroke = true) {
+      c.beginPath()
+      c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
+      c.fillStyle = col
+      c.fill()
+      if (stroke) c.stroke()
+    }
+    c.lineWidth = 6
+    c.strokeStyle = ink
+    for (const side of [-1, 1]) oval(896 + side * 99, 2449, 15, 25, '#ffbc84')
+    oval(896, 2441, 91, 95, '#ffca93')
+    oval(896, 2369, 86, 39, ink)
+    fill(805, 2369, 182, 27, 'white')
+    fill(804, 2389, 184, 5, '#c41212')
+    oval(896, 2380, 11, 11, '#be1711', false)
+    for (const side of [-1, 1]) {
+      c.save()
+      c.translate(896 + side * 41, 2426)
+      c.rotate(-0.24 * side)
+      fill(-29, -16, 58, 11, ink)
+      oval(0, 7, 29, 20, '#fff9ed')
+      oval(-side * 5, 6, 6, 9, ink, false)
+      fill(-31, 1, 62, 3, ink)
+      c.restore()
+    }
+    oval(896, 2457, 16, 11, '#e89868')
+    c.beginPath()
+    c.moveTo(858, 2480)
+    c.quadraticCurveTo(896, 2518, 934, 2480)
+    c.stroke()
+    const vertical = (s, x, y, w, h, bg, fg, serif) => {
+      fill(x, y, w, h, bg)
+      const step = (h - 28) / s.length
+      for (const [i, ch] of [...s].entries())
+        text(ch, x + w / 2, y + 14 + step * (i + 0.5), step * 0.97, fg, w * 0.92, serif)
+    }
+    vertical('旨くて安い', 0, 2240, 186, 832, paper, '#41241a', true)
+    vertical('運行再開‼', 192, 2240, 174, 832, '#ffda4c', ink)
+    vertical('道頓堀大観覧車', 372, 2240, 174, 832, '#ffdc4a', ink)
+    vertical('がんばり', 552, 2240, 178, 832, '#e65a27', paper, true)
+    fill(768, 2560, 512, 512, '#ffe59e')
+    for (let i = 0; i < 3; i++) {
+      c.save()
+      c.translate(1024, 2815)
+      c.rotate((i * Math.PI) / 3)
+      fill(-2, -255, 4, 510, '#cf9a59')
+      c.restore()
+    }
+    oval(1024, 2828, 138, 142, '#be2518', false)
+    text('M', 1024, 2824, 238, ivory, 265, true)
+    text('Yakiniku', 1024, 2626, 54, '#662817', 416, true)
+    text('焼', 823, 2800, 76, ink, 82, true)
+    text('肉', 823, 2892, 76, ink, 82, true)
+    text('松', 1226, 2788, 70, ink, 81, true)
+    text('阪', 1226, 2872, 70, ink, 81, true)
+    text('牛', 1226, 2956, 70, ink, 81, true)
+
+    // Upright illuminated advertisement and opposite bank pharmacy.
+    fill(1280, 2304, 544, 768, '#f92482')
+    const ad = new Image()
+    ad.src = 'data:image/png;base64,' + poster
+    await ad.decode()
+    c.drawImage(ad, 1302, 2322, 500, 730)
+    fill(1824, 2304, 224, 384, '#d22918')
+    text('ツル', 1936, 2371, 85, 'white', 210)
+    text('ハ', 1936, 2462, 93, 'white', 168)
+    text('ドラッグ', 1936, 2557, 55, 'white', 209)
+    text('薬', 1936, 2642, 74, '#ffdd36', 152)
+    c.save()
+    c.translate(1824, 2688)
+    c.scale(224 / 900, 1)
+    fill(0, 0, 900, 384, '#b12320')
+    text('大阪名物', 450, 108, 187, paper, 835, true)
+    text('た こ 焼 き', 450, 260, 115, paper, 788)
+    fill(0, 323, 900, 61, '#1925a8')
+    text('T A K O Y A K I    •    O S A K A', 450, 354, 41, 'white', 781)
+    c.restore()
+    fill(1024, 2304, 256, 256, '#e85419')
+    text('免税', 1152, 2393, 103, '#ffffcc', 230)
+    text('TAX FREE', 1152, 2504, 48, 'white', 229)
     return canvas.toDataURL('image/png')
-  })
+  }, poster)
   await writeFile('public/textures/street.png', Buffer.from(art.split(',')[1], 'base64'))
 } finally {
   await browser.close()

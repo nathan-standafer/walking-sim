@@ -2,7 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { floorAt } from '../src/route.js'
-import { streetCrowd, arcadeCrowd, updateStreet, cruiseCrowd, circuit } from '../src/crowd-paths.js'
+import {
+  streetCrowd,
+  stationCrowd,
+  arcadeCrowd,
+  updateStreet,
+  cruiseCrowd,
+  circuit,
+} from '../src/crowd-paths.js'
 import { pose } from '../src/crowd-motion.js'
 import { readFileSync } from 'node:fs'
 
@@ -11,6 +18,9 @@ test('The paths stay on the bridge and both embankments for a full circuit', () 
   let seed = 548
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   streetCrowd((a) => street.push({ ...a, stride: 1.28, scale: 1 }), random)
+  stationCrowd((a) => {
+    if (a.y === 1.35) street.push(a)
+  })
   const camera = { x: 0, y: 7.39, z: 0 }
   for (let t = 0; t < 343; t += 0.41) {
     updateStreet(street, t, camera)
@@ -86,5 +96,19 @@ test('All 18 rigs have three mesh levels and continuous foot motion through toe-
         last = ankle
       }
     }
+  }
+})
+
+test('The Ebisu queue fits between the tower feet and leaves the shop windows accessible', () => {
+  const people = []
+  stationCrowd((a) => people.push(a))
+  assert.equal(people.length, 42)
+  for (const [i, a] of people.entries()) {
+    if (a.y === 2.01) {
+      // The upper queue occupies the reserved strip inside the truss.
+      assert.ok(a.x < -10.72 && a.x > -12.69 && Math.abs(a.z + 52.4) < 6.46)
+      assert.equal(floorAt(-13.2, a.z, a.y), 2.01)
+    } else assert.equal(floorAt(a.x, a.z, a.y), 1.35)
+    for (const b of people.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.66)
   }
 })

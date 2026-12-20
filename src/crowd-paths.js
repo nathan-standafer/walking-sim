@@ -132,7 +132,7 @@ export function streetCrowd(add, random) {
       )
     }
     for (const z of side === 1
-      ? [-68.68, -67.76, -25, 31, 31.98, 44.4, 45.29]
+      ? [-94.68, -93.76, -25, 31, 31.98, 44.4, 45.29]
       : [-60.72, -59.8, -25, 37.68, 38.61, 51.5, 52.39]) {
       const front = quay(side, z)
       watch(side * (front < 7.5 ? front + 0.61 : 9.794), 1.35, z, (-side * pi) / 2)
@@ -291,4 +291,47 @@ export function wheelCrowd(add, count) {
       })
     }
   }
+}
+
+// Leave the through lane behind the station queue and the travelling
+// pedestrian lanes on the lower path clear. Keep groups off the posts.
+export function stationCrowd(add) {
+  let n = 0
+  function group(x, z, count) {
+    for (let j = 0; j < count; j++) {
+      const photo = n % 7 === 0,
+        pair = count === 2 && !photo
+      add({
+        x: x + 0.148 * Math.sin(n * 3.77),
+        y: x < -10 ? 2.01 : 1.35,
+        z: z + 0.779 * j + 0.052 * Math.cos(n * 2.7),
+        name: photo ? (n % 2 ? 'jacket' : 'grandpa') : locals[(n * 5 + 2) % locals.length],
+        action: photo ? 'photo' : pair ? 'talk' : n % 4 === 0 ? 'phone' : 'watch',
+        yaw:
+          (photo ? -pi / 2 : pair ? j * pi + 0.25 : n % 3 === 0 ? pi / 2 : -pi / 2) +
+          0.46 * Math.sin(n * 2.36),
+      })
+      n++
+    }
+  }
+  for (const row of [
+    [-11.24, -58.44, 3],
+    [-11.13, -55.86, 2],
+    [-11.27, -53.16, 4],
+    [-11.12, -49.41, 2],
+    [-11.36, -47.69, 3],
+    [-12.21, -57.87, 2],
+    [-12.05, -55.2, 3],
+    [-12.29, -51.73, 2],
+    [-12.19, -48.98, 3],
+    [-7.08, -58.36, 2],
+    [-6.95, -55.88, 3],
+    [-7.16, -53.19, 2],
+    [-7.01, -50.61, 3],
+    [-6.96, -47.6, 2],
+    [-9.81, -57.53, 2],
+    [-9.74, -52.77, 2],
+    [-9.71, -49.82, 2],
+  ])
+    group(...row)
 }

@@ -1,5 +1,7 @@
+import { towerBlock } from './tower-block.js'
+import { station } from './station.js'
 import { planters } from './route.js'
-import { tower } from './ebisu.js'
+import { tower, centre } from './ebisu.js'
 import { pick, random, rect } from './builder.js'
 
 function garden(b, street, x, z) {
@@ -53,6 +55,8 @@ function garden(b, street, x, z) {
 export function detail(b, street, label) {
   const { box, pole, panel, model } = b
   tower(b, street)
+  station(b, street, centre)
+  towerBlock(b, street)
   for (const s of [-1, 1]) {
     for (const z of planters) {
       if (s > 0 || z < 0 || z > 50) garden(b, street, 11.21 * s, z + 0.65 * s)
@@ -61,7 +65,7 @@ export function detail(b, street, label) {
     for (let i = 0; i < 7; i++) {
       let z = -98 + i * 11,
         X = s * 10.65
-      if (s < 0 && Math.abs(z + 5.5 + 52.4) < 15) continue
+      if (s < 0 ? Math.abs(z + 5.5 + 52.4) < 21 : z >= -87 && z <= -54) continue
       pole([X, 2, z], [X, 6.61, z], 0.049, 0x3c3645)
       pole([X, 2, z + 11], [X, 6.61, z + 11], 0.049, 0x3c3645)
       function point(f) {

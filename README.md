@@ -17,9 +17,9 @@ npm run dev
 
 **Explore the architecture** — Press **H** for [Canal façades](http://localhost:5173/?view=24). Stand by the railing and move sideways to see the recesses around the arched windows and fire stairs. The [Shinsaibashi-suji](http://localhost:5173/?view=22) and [Ebisubashi-suji](http://localhost:5173/?view=23) views face away from the river. Hold **W** to walk under either gate. Each approach extends about 35 metres beyond the bridge. The street continues as scenery past the walk limit. The side shops have window displays and remain closed to entry.
 
-**Watch Ebisu Tower** — Press **4** to see the station across the river. Press **H** for [Tower panorama](http://localhost:5173/?view=27) or [Follow a gondola](http://localhost:5173/?view=26). The camera follows an occupied cabin from outside. Walk or drag to return to the lower promenade below the wheel.
+**Watch Ebisu Tower** — Press **4** to see the station across the river. Press **H** for [Tower riverwalk](http://localhost:5173/?view=28), [Tower panorama](http://localhost:5173/?view=27) or [Follow a gondola](http://localhost:5173/?view=26). The camera follows an occupied cabin from outside. Walk or drag to return to the lower promenade below the wheel.
 
-**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 656 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
+**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 698 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
 
 Open [the river](http://localhost:5173/) or [the shop entrance](http://localhost:5173/?view=6). To try the store, press **6**, switch on sound with **M** and hold **W**. The doors slide apart, the chime plays, and the river sounds fade as you walk inside. Turn around between the shelves to see the canal through the glass.
 
@@ -96,11 +96,19 @@ The [station and night photographs by Toshi at Osaka at Night](https://blog.osak
 
 The 64 seated riders in [crowd-paths.js](src/crowd-paths.js) use the same transforms as their benches. Some pods run empty. The groups stay in place throughout the circuit and boarding is not simulated. The reference photos are linked for comparison and the wheel runs offline.
 
-![Full height of Ebisu Tower from the promenade](progress/pods-26.jpg)
+### Compare the station with the riverwalk photograph
+
+![Ebisu Tower, the sushi shop and a passing launch](progress/newTower-27.jpg)
+
+[Toshinobu Hori’s riverside photograph](https://blog.osakanight.com/img/ebisu_tower201801_06.jpg) guided the [Tower riverwalk](http://localhost:5173/?view=28) viewpoint. It uses a 92° vertical field of view. Choose another viewpoint to return to the usual walking lens. The [previous scene](progress/oldTower-27.jpg) and this capture use the same lens, position and simulation time. At 33 seconds the boat passes the station and the rings are green.
+
+[fortune.js](src/fortune.js) samples the silhouette of an original Ebisu painting, shapes the face, fish, sack and robes on a mesh and turns the edges back to the mounting wall. The relief leans forward so the face stays visible from the walkway. Three lights illuminate it from below. The fish and sack are an original interpretation of the folk figure. The neighbouring pink billboard advertises a fictional sweet shop.
+
+[station.js](src/station.js) builds the bowed metal panels, transparent rail, projecting marquee and canopy in front of the moving cars. [tower-block.js](src/tower-block.js) adds a ribbed wall, individually lit sushi signs, the billboard frame and a block of recessed balconies. The shop queue and onlookers add 42 people. The upper queue stays inside the station area, leaving a path along the shop windows.
 
 ### Reflect the neon and the passing boat
 
-[renderer.js](src/renderer.js) renders the scene from mirrored cameras before drawing the player’s view. The river shader distorts its reflection with moving noise at several scales and a wake tied to the boat’s position. The paving shader varies the reflections over stone, deck boards and wet patches. At the shopping street entrances, it moves the pavement reflection camera up to the bridge level.
+[renderer.js](src/renderer.js) renders the scene from mirrored cameras before drawing the player’s view. The river shader distorts its reflection with moving noise at several scales and a wake aligned with the boat’s heading. The launch follows a curve towards the tower landing in [route.js](src/route.js). The hull and seated passengers turn together. Warm reflections from the marquee stretch across the ripples as the viewing angle changes. The paving shader varies the reflections over stone, deck boards and wet patches. At the shopping street entrances, it moves the pavement reflection camera up to the bridge level.
 
 Near the store, the floor reflection moves to the tile height. [store-light.js](src/store-light.js) adds a separate camera reflected across the front glass. Its clipping plane keeps the shop interior out of the reflected street view. The final pass adds contact shading near the shop and combines four scales of bloom. [main.js](src/main.js) adjusts render resolution as frame time changes.
 
@@ -146,7 +154,7 @@ To move a shelf, edit its row in `shelves` in `shop-layout.js`. The fields are X
 
 ![People crossing Ebisubashi in both directions](progress/crowd-18.jpg)
 
-The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 74 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The shopping streets add 42 walkers and 18 people browsing the windows. The Ferris wheel carries 64 riders. The three visitors at Tonbori Mart bring the total to 656.
+The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 116 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The shopping streets add 42 walkers and 18 people browsing the windows. The Ferris wheel carries 64 riders. The three visitors at Tonbori Mart bring the total to 698.
 
 1. **Prepare the bodies.** [crowd.py](tools/crowd.py) uses Blender to simplify the textured figures at three detail levels. It fits a 15-joint skeleton, smooths weights along connected surfaces and writes an embedded texture per character. For example, the commuter’s case shares a seam with his trousers in the source. Separating that seam lets the case follow the wrist while the thigh moves freely.
 2. **Vary each appearance.** [crowd.js](src/crowd.js) seeds the cast, proportions, coat and trouser dyes, fabric patterns and timing. The material keeps the original texture detail under the dye. Each mesh and detail level shares a draw call. One floating-point texture holds the joint matrices for all actors, so reflected views get the same pose as the main camera.
@@ -216,6 +224,17 @@ For the six railing comparisons, use `node tools/compare-streets.mjs --rails --v
 
 For Ebisu Tower, set `VIEWS` with `node tools/compare-streets.mjs --gondolas --views` and capture at `W=1060 H=662 T=0` with tags `oldpods` and `pods`. Run `node tools/compare-streets.mjs --gondolas` to write `progress/Gondolas.html`. Capture indices 25 and 26 give the follow and panorama stills.
 
+For the station comparison, run the following commands with the dev server running. Capture the earlier scene using the same camera settings and the tag `oldTower` before capturing the updated scene. The wide shot uses capture index 27, which corresponds to viewpoint 28 in the URL.
+
+```sh
+VIEWS=$(node tools/compare-streets.mjs --station --views)
+W=1200 H=800 T=33 TAG=newTower npm run capture -- $VIEWS
+node tools/compare-streets.mjs --station
+npm run film -- --station
+```
+
+The slider opens from `progress/Tower.html` and the 23.5-second walkthrough is saved in `progress/Tower.mp4`.
+
 Video capture uses GStreamer with JPEG decoding and x264 encoding. The local videos, temporary captures, `dist/` and standalone HTML are generated outputs. Git retains the source assets and selected review stills.
 
 Use `npm run build` for a web build in `dist/`. For a single offline file, [the standalone packer](tools/standalone.mjs) runs after the build and embeds the JavaScript, CSS, photographs, textures and models. To build and check that file from the project root, run the following in a POSIX shell.
@@ -231,8 +250,8 @@ BASE_URL="file://$PWD/Dotonbori.html" node tools/check-crowd.mjs
 ## Rebuild the art assets
 
 - **Waterfront meshes** — `npm run models` runs Blender in the background and rewrites `public/models/river.glb`. The scripts were tested with Blender 5.2.
-- **Lettering** — `npm run letters` uses Chromium and the host’s Japanese fonts to bake `type.png`, `retail.png` and `venues.png`. Run `node tools/street-art.mjs` to regenerate the gate lettering, shop and directory signs, rail banners and Ebisu Tower sign in `street.png`. Install Noto Sans CJK JP and Noto Serif CJK JP before regenerating them.
-- **Image textures** — The built-in image generation tool supplied eleven textures, including the storefronts, kitchen walls, staff, menu photographs, product labels and posters. [The prompt log](tools/texture-prompts.md) records the filenames and prompts. If you regenerate a sheet, check its cell boundaries against the crop coordinates in the source. The tracked PNGs preserve the working layout. The old staff and pedestrian sheets are unused and omitted from the offline file.
+- **Lettering** — `npm run letters` uses Chromium and the host’s Japanese fonts to bake `type.png`, `retail.png` and `venues.png`. Run `node tools/street-art.mjs` to regenerate the gate lettering, shop and directory signs, rail banners and Ebisu Tower signs in `street.png`. Install Noto Sans CJK JP and Noto Serif CJK JP before regenerating them.
+- **Image textures** — The built-in image generation tool supplied thirteen source images, including the storefronts, kitchen walls, staff, menu photographs, product labels and posters. [The prompt log](tools/texture-prompts.md) records the filenames and prompts. If you regenerate a sheet, check its cell boundaries against the crop coordinates in the source. The tracked PNGs preserve the working layout. The old staff and pedestrian sheets are unused and omitted from the offline file.
 - **Optional people** — Check the [3DPEOPLE terms](https://3dpeople.com/en/terms-and-conditions/) and obtain any required permissions before adapting the models. Obtain the three original ZIP packages separately. Place them outside the repository in one directory with `Juliette`, `Camilo` and `Vivian` in the respective filenames, preserving capitalization. Replace the final argument below with that directory.
 
 ```sh

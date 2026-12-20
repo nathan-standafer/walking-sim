@@ -29,6 +29,12 @@ try {
     const carriage = scene.getObjectByName('Gondola carriers')
     const windows = scene.getObjectByName('Gondola glazing')
     if ([carriage, interiors, windows].some((m) => m.count !== 32)) throw new Error('Missing gondola meshes')
+    const relief = scene.getObjectByName('Ebisu • painted relief')?.geometry
+    if (!relief?.index.count) throw new Error('Missing relief')
+    relief.computeBoundingBox()
+    const { min, max } = relief.boundingBox
+    if (max.x - min.x < 2 || min.y < 19.6 || max.y > 37 || min.z < -59.55 || max.z > -45.25)
+      throw new Error('Relief out of position')
     const wheelRiders = new Set()
     const gl = document.querySelector('canvas').getContext('webgl2')
     const jointData = batches[0].material.uniforms.palettes.value.image.data
@@ -37,9 +43,13 @@ try {
     let passengers = 0
     const rooms = new Set()
     for (const a of actors) if (a.room !== undefined) rooms.add(a.room)
-    for (const view of [18, 19, 20, 9, 10, 11, 12, 14, 15, 16, 17, 6, 0, 2, 3, 21, 22, 23, 24, 25, 26]) {
+    for (const view of [18, 19, 20, 9, 10, 11, 12, 14, 15, 16, 17, 6, 0, 2, 3, 21, 22, 23, 24, 25, 26, 27]) {
       setView(view)
-      for (const t of view === 25 ? [0, 14, 24, 32, 141, 338, 523, 731, 900] : [0, 0.41, 1.2]) {
+      for (const t of view === 25
+        ? [0, 14, 24, 32, 141, 338, 523, 731, 900]
+        : view === 27
+          ? [30, 33, 39, 45]
+          : [0, 0.41, 1.2]) {
         draw(t)
         const visible = new Set()
         let aboard = 0
@@ -76,8 +86,12 @@ try {
             }
             if (a.aboard) {
               aboard++
-              const z = m.instanceMatrix.array[i * 16 + 14]
-              if (Math.abs(z - boat.position.z - a.z) > 0.0001) throw new Error('Detached rider')
+              const frame = boat.matrix.elements
+              for (let k = 0; k < 3; k++) {
+                const target = frame[k] * a.x + frame[k + 4] * a.y + frame[k + 8] * a.z + frame[k + 12]
+                if (Math.abs(m.instanceMatrix.array[i * 16 + 12 + k] - target) > 0.0001)
+                  throw new Error('Detached rider')
+              }
             }
           }
         }
@@ -111,7 +125,7 @@ try {
   assert.equal(stats.rooms, 61)
   assert.equal(stats.passengers, 24)
   assert.equal(stats.wheelRiders, 64)
-  assert.equal(stats.street, 171)
+  assert.equal(stats.street, 213)
   assert.equal(stats.arcade, 60)
   assert.equal(stats.actions.dine, 205)
   assert.equal(stats.actions.cook, 99)

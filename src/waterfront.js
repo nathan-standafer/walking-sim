@@ -81,7 +81,7 @@ export function boardwalk(b, s, rails) {
       box((x + 0.115) * s, 2.23, p, 0.22, 0.152, 0.226, [1.36, 1.13, 0.76], 'flat')
       box((x + 0.115) * s, 2.33, p, 0.251, 0.054, 0.25, brass, 'steel')
     }
-    if (i % 2 === 0) {
+    if (i % 2 === 0 && z !== -52) {
       const u = i % 4 === 0 ? 0 : 1024
       panel(
         (x - 0.016) * s,

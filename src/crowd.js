@@ -1,7 +1,14 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { people } from './shop-layout.js'
-import { arcadeCrowd, streetCrowd, updateStreet, cruiseCrowd, wheelCrowd } from './crowd-paths.js'
+import {
+  arcadeCrowd,
+  streetCrowd,
+  updateStreet,
+  cruiseCrowd,
+  stationCrowd,
+  wheelCrowd,
+} from './crowd-paths.js'
 import { handProps } from './crowd-props.js'
 import { pose } from './crowd-motion.js'
 
@@ -173,6 +180,9 @@ export function buildCrowd(app, library, occupants, cabins) {
   arcadeCrowd(add, random)
   street.push(...actors.slice(startArcades))
   wheelCrowd(add, cabins.length)
+  const startQueue = actors.length
+  stationCrowd(add)
+  street.push(...actors.slice(startQueue))
   const pixels = new Float32Array(actors.length * 64 * 4)
   const palettes = new T.DataTexture(pixels, 64, actors.length, T.RGBAFormat, T.FloatType)
   palettes.needsUpdate = true

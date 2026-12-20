@@ -65,6 +65,7 @@ export const views = [
   { name: 'Bridge railing', x: 0, z: -5.91, h: 5.71, yaw: 1.16, pitch: -0.56 },
   { name: 'Follow a gondola', x: -7.22, z: -52.21, h: 1.35, yaw: -1.57, pitch: 0.943, follow: true },
   { name: 'Tower panorama', x: 8.51, z: -94.9, h: 1.35, yaw: -2.66, pitch: 0.542 },
+  { name: 'Tower riverwalk', x: 7.49, z: -71.23, h: 1.35, yaw: -2.432, pitch: 0.59, fov: 92 },
 ]
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export const modAngle = (v) => Math.atan2(Math.sin(v), Math.cos(v))
@@ -165,3 +166,14 @@ export const tour = [
   [8.64, 58, 3.64, 0.14],
   [8.64, 67, 4.61, 0.025],
 ]
+
+// The launch veers towards the boarding quay, then returns to the channel.
+// The tangent of the same curve also steers the seats and the wake.
+export function cruisePose(t) {
+  const z = 166 - ((t * 1.95 + 144) % 283)
+  const u = (z + 44) / 20
+  const bend = 4.55 * Math.exp(-u * u)
+  const x = 1.34 + 0.53 * Math.sin(t * 0.16) - bend
+  const yaw = Math.atan((2 * u * bend) / 20 - (0.53 * 0.16 * Math.cos(t * 0.16)) / 1.95)
+  return { x, z, yaw }
+}

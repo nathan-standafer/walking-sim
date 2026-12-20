@@ -8,6 +8,7 @@ const bridge =
   'https://commons.wikimedia.org/wiki/File:View_of_Shinsaibashi-suji_Shopping_Street_from_Ebisubashi_Bridge.jpg'
 const rails = process.argv.includes('--rails')
 const detail = 'https://ebisubashi-magazine.com/en/ebisubashi-taiken-clean-2020/'
+const station = process.argv.includes('--station')
 const gondolas = process.argv.includes('--gondolas')
 const tower = 'https://blog.osakanight.com/article/eid624.html'
 const landmarks = rails
@@ -111,42 +112,86 @@ const landmarks = rails
         'Dōtonbori River, Don Ramey Logan',
       ],
     ]
-const rows = gondolas
-  ? [
-      [
-        '8.37,3.03,-52.4,-1.571,.575',
-        'Boarding level',
-        'Circular gondolas above the entrance',
-        'The yellow track now runs inside the line of the pods. The centre car has turned its bench towards the platform.',
-        tower,
-        'Osaka at Night',
-      ],
-      [
-        '3',
-        'Across the canal',
-        'The view from the promenade',
-        'The illuminated rings move with each cabin. The photograph that duplicated the boarding area halfway up the tower is gone.',
-        tower,
-        'Osaka at Night',
-      ],
-      [
-        '-5.7,17.11,-46.2,-1.87,-.1',
-        'Supports',
-        'How the track carries the cabins',
-        'Rollers attach to the inside edge of each pod. The cars pass between the supports as they round the lower bend.',
-        tower,
-        'Osaka at Night',
-      ],
-      [
-        '8.13,3.03,-80.6,-2.51,.437',
-        'Downriver',
-        'The wheel against the skyline',
-        'The new wheel carries 32 enclosed cabins. In the simulator, press H and select Follow a gondola to watch a group climb.',
-        tower,
-        'Osaka at Night',
-      ],
-    ]
-  : landmarks
+const stationViews = [
+  [
+    '27',
+    'Riverwalk',
+    'Ebisu Tower from the opposite bank',
+    'The broad angle frames the crown, Ebisubashi and a passing cruise boat. Both renders show the same point in the ride, 33 seconds in.',
+  ],
+  [
+    '3',
+    'Tower',
+    'The centre of the wheel',
+    'The new relief leans towards the river. Look for the shadows under Ebisu’s hands, the projecting lights and the space between the cross braces.',
+  ],
+  [
+    '8.37,3.03,-52.4,-1.571,.575',
+    'Station',
+    'Boarding above the shop',
+    'The lower cabins pass behind a bowed metal apron, transparent guard panels and an illuminated sign.',
+  ],
+  [
+    '8.23,3.03,-56,-1.74,.116',
+    'Quay',
+    'A busier landing',
+    'Watchers, photographers and small groups gather by the railings. The launch now steers closer to the landing.',
+  ],
+  [
+    '8.37,3.03,-65,-1.56,.25',
+    'Neighbours',
+    'The sushi signs and the dessert shop',
+    'Five separate light boxes sit above two air conditioners. The building next door has a pink advertisement with its own row of floodlights.',
+  ],
+  [
+    '26',
+    'Skyline',
+    'Looking towards Ebisubashi',
+    'Behind the signs, the stepped roofline follows the low sushi shop, the taller advertising wall and eight recessed balconies.',
+  ],
+].map((row) => [
+  ...row,
+  'https://blog.osakanight.com/img/ebisu_tower201801_06.jpg',
+  'Toshinobu Hori, Osaka at Night',
+])
+const rows = station
+  ? stationViews
+  : gondolas
+    ? [
+        [
+          '8.37,3.03,-52.4,-1.571,.575',
+          'Boarding level',
+          'Circular gondolas above the entrance',
+          'The yellow track now runs inside the line of the pods. The centre car has turned its bench towards the platform.',
+          tower,
+          'Osaka at Night',
+        ],
+        [
+          '3',
+          'Across the canal',
+          'The view from the promenade',
+          'The illuminated rings move with each cabin. The photograph that duplicated the boarding area halfway up the tower is gone.',
+          tower,
+          'Osaka at Night',
+        ],
+        [
+          '-5.7,17.11,-46.2,-1.87,-.1',
+          'Supports',
+          'How the track carries the cabins',
+          'Rollers attach to the inside edge of each pod. The cars pass between the supports as they round the lower bend.',
+          tower,
+          'Osaka at Night',
+        ],
+        [
+          '8.13,3.03,-80.6,-2.51,.437',
+          'Downriver',
+          'The wheel against the skyline',
+          'The new wheel carries 32 enclosed cabins. In the simulator, press H and select Follow a gondola to watch a group climb.',
+          tower,
+          'Osaka at Night',
+        ],
+      ]
+    : landmarks
 if (process.argv.includes('--views')) {
   console.log(rows.map(([view]) => view).join(' '))
   process.exit(0)
@@ -157,21 +202,21 @@ const images = await Promise.all(
       'data:image/jpeg;base64,' + (await readFile('progress/' + prefix + '-' + view + '.jpg', 'base64'))
     return [
       ...meta,
-      await image(gondolas ? 'oldpods' : rails ? 'oldrail' : 'original'),
-      await image(gondolas ? 'pods' : rails ? 'newrail' : 'paired'),
+      await image(station ? 'oldTower' : gondolas ? 'oldpods' : rails ? 'oldrail' : 'original'),
+      await image(station ? 'newTower' : gondolas ? 'pods' : rails ? 'newrail' : 'paired'),
     ]
   })
 )
 const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dōtonbori · ${gondolas ? 'Ebisu Tower' : rails ? 'Railings' : 'Street comparison'}</title>
+<title>Dōtonbori · ${station || gondolas ? 'Ebisu Tower' : rails ? 'Railings' : 'Street comparison'}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090d15;color:#f8f4e9;font-family:system-ui,sans-serif}
 main{max-width:min(1370px,148vh);width:94vw;margin:20px auto 36px}header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 header{justify-content:space-between;margin-bottom:14px}h1{font-size:clamp(20px,3vw,32px);margin:0;font-weight:540;letter-spacing:-.04em}
 small{font-size:13px;color:#a2bbcc}nav{margin-bottom:16px;gap:6px}button{font:inherit;font-size:14px;border:1px solid #42475a;background:#171e2b;color:#edf2ff;padding:7px 14px;border-radius:20px;cursor:pointer}
 button[aria-pressed=true]{background:#ffd597;color:#1c1720;border-color:#ffc374}button:hover{border-color:#ffd597}button:focus-visible,input:focus-visible{outline:3px solid #ffd597}
-figure{position:relative;aspect-ratio:${gondolas ? '1060/662' : rails ? '940/564' : '900/553'};margin:0;background:#12131b;--p:50%}img{position:absolute;width:100%;height:100%;display:block}
+figure{position:relative;aspect-ratio:${station ? '3/2' : gondolas ? '1060/662' : rails ? '940/564' : '900/553'};margin:0;background:#12131b;--p:50%}img{position:absolute;width:100%;height:100%;display:block}
 #old{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
 i{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:white;box-shadow:0 0 6px #0009;pointer-events:none}
 i:after{content:"↔";display:grid;place-items:center;position:absolute;top:50%;width:38px;height:38px;transform:translate(-50%,-50%);background:white;color:#15141c;font:24px system-ui;border-radius:50%;box-shadow:0 3px 10px #0007}
@@ -217,6 +262,12 @@ shots.forEach(([name],i)=>{
 choose(0)
 </script></html>`
 await writeFile(
-  gondolas ? 'progress/Gondolas.html' : rails ? 'progress/Railings.html' : 'progress/Compare.html',
+  station
+    ? 'progress/Tower.html'
+    : gondolas
+      ? 'progress/Gondolas.html'
+      : rails
+        ? 'progress/Railings.html'
+        : 'progress/Compare.html',
   html
 )

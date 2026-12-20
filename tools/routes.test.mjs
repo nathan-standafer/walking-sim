@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { access, move, tour, views, landings, quay, arcadeLimit } from '../src/route.js'
+import { access, move, tour, views, landings, quay, arcadeLimit, cruisePose } from '../src/route.js'
 
 test('Every short staircase connects both levels in both directions', () => {
   for (const s of [-1, 1])
@@ -161,4 +161,20 @@ test('Lookout rails follow the decking on both shoulders and across every landin
         }
       }
     }
+})
+
+test('The turning cruiser and its bow clear even the projecting boarding platforms', () => {
+  for (let t = 0; t < 283 / 1.95; t += 0.1) {
+    const { x, z, yaw } = cruisePose(t)
+    assert.ok(Math.abs(yaw) < 0.25)
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw)
+    for (const side of [-1, 1])
+      for (let u = -5.21; u < 5.1; u += 0.1) {
+        const offset = x + s * u + side * 1.9 * c
+        const along = z + c * u - side * 1.9 * s
+        assert.ok(side * offset < quay(side, along) - 0.26)
+      }
+  }
+  assert.ok(cruisePose(33).x < -3)
 })

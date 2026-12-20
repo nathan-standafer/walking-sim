@@ -12,6 +12,15 @@ const store = process.argv.includes('--store')
 const crowd = process.argv.includes('--crowd')
 const shops = process.argv.includes('--shops')
 const streets = process.argv.includes('--streets')
+const stationShots = process.argv.includes('--station')
+  ? [
+      [5, 31.5, [7.49, 3.03, -71.23, -2.432, 0.59, 92], [7.52, 3.03, -70.1, -2.34, 0.49, 89]],
+      [4.5, 31, [8.12, 3.03, -65.19, -1.68, 0.18], [8.24, 3.03, -60.16, -1.977, 0.158]],
+      [4, 33, [8.36, 3.03, -55.69, -1.794, 0.109], [8.3, 3.03, -52.93, -1.634, 0.468]],
+      [5, 29.6, [8.31, 3.03, -51.67, -1.534, 0.67], [8.39, 3.03, -47.79, -1.39, 0.89]],
+      [5, 31, [8.42, 3.03, -65.84, -2.164, 0.459, 67], [8.13, 3.03, -68.76, -2.334, 0.572, 91]],
+    ]
+  : null
 // A final car number makes shot positions relative to a moving gondola.
 const wheelShots = process.argv.includes('--gondolas')
   ? [
@@ -62,19 +71,21 @@ const encoder = spawn(
     'faststart=true',
     '!',
     'filesink',
-    wheelShots
-      ? 'location=progress/Gondolas.mp4'
-      : railShots
-        ? 'location=progress/Railings.mp4'
-        : streets
-          ? 'location=progress/Streets.mp4'
-          : crowd
-            ? 'location=progress/Crowd.mp4'
-            : shops
-              ? 'location=progress/River-Shops.mp4'
-              : store
-                ? 'location=progress/Tonbori-Mart.mp4'
-                : 'location=progress/Dotonbori.mp4',
+    stationShots
+      ? 'location=progress/Tower.mp4'
+      : wheelShots
+        ? 'location=progress/Gondolas.mp4'
+        : railShots
+          ? 'location=progress/Railings.mp4'
+          : streets
+            ? 'location=progress/Streets.mp4'
+            : crowd
+              ? 'location=progress/Crowd.mp4'
+              : shops
+                ? 'location=progress/River-Shops.mp4'
+                : store
+                  ? 'location=progress/Tonbori-Mart.mp4'
+                  : 'location=progress/Dotonbori.mp4',
   ],
   { stdio: ['pipe', 'inherit', 'inherit'] }
 )
@@ -138,7 +149,7 @@ try {
               [4, 3, [0.9, 7.39, 6.38, 3.157, -0.035], [-0.8, 7.39, 6.38, 2.77, 0.145]],
               [4.5, 0, [-8.38, 3.03, 40, 0.919, 0.22], [-8.71, 3.03, 33.8, 1.33, 0.306]],
             ]
-  for (const [duration, start, a, b, car] of wheelShots ?? railShots ?? shots) {
+  for (const [duration, start, a, b, car] of stationShots ?? wheelShots ?? railShots ?? shots) {
     for (let i = 0; i < duration * rate; i++) {
       let u = i / (duration * rate - 1)
       const v = a.map((x, j) => x + (b[j] - x) * (j === 0 || j > 2 ? u * u * (3 - 2 * u) : u))

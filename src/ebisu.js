@@ -9,7 +9,7 @@ const crown = 77.4 - shellRadius - radius
 const straight = crown - base
 const arc = Math.PI * radius
 export const loop = 2 * (straight + arc)
-const centre = -52.4
+export const centre = -52.4
 const offset = 1.93
 const depth = -11.93
 
@@ -43,9 +43,9 @@ export function gondolaPose(index, t) {
 }
 
 export function tower({ box, pole, panel }, street) {
-  const gold = 0xffc32a,
-    ochre = 0xd08b15,
-    light = 0xffde62
+  const gold = 0xffda32,
+    ochre = 0xc79b1a,
+    light = 0xffeb60
   const side = radius - offset
   // Four-chord braced columns, set inboard of the moving cabin shells.
   for (const s of [-1, 1]) {
@@ -64,31 +64,31 @@ export function tower({ box, pole, panel }, street) {
           [x, base + 2.1, z],
           [x, crown, z],
         ]
-        for (let i = 1; i < points.length; i++) pole(points[i - 1], points[i], 0.141, gold, 'solid', 10)
+        for (let i = 1; i < points.length; i++) pole(points[i - 1], points[i], 0.141, gold, 'truss', 10)
         for (let i = 0; i < 30; i++) {
           const y = 2.01 + ((crown - 2.01) * i) / 30
           const next = 2.01 + ((crown - 2.01) * (i + 1)) / 30
           if (y < base + 2.1) {
             if (y >= 8.3 && next < base)
-              pole([lower, y, z], [lower, next, mid - 0.49 * f], 0.047, gold, 'solid')
-            if (next < 5.65) pole([foot, y, z], [foot, next, mid - 0.49 * f], 0.053, gold, 'solid')
+              pole([lower, y, z], [lower, next, mid - 0.49 * f], 0.047, gold, 'truss')
+            if (next < 5.65) pole([foot, y, z], [foot, next, mid - 0.49 * f], 0.053, gold, 'truss')
             continue
           }
-          pole([x, y, z], [x, next, mid - 0.49 * f], 0.054, gold, 'solid', 5)
+          pole([x, y, z], [x, next, mid - 0.49 * f], 0.054, gold, 'truss', 5)
           if (x < -12) {
-            pole([x, y, z], [-11.2, next, z], 0.066, ochre, 'solid')
-            pole([x, y, z], [-11.2, y, z], 0.07, gold, 'solid')
+            pole([x, y, z], [-11.2, next, z], 0.066, ochre, 'truss')
+            pole([x, y, z], [-11.2, y, z], 0.07, gold, 'truss')
           }
           if (i % 2 === 0) {
-            pole([x, y, z], [x, y + 0.136, z], 0.165, light, 'solid', 8)
-            if (f === 1) pole([x, y, z], [x, y, z - 0.98], 0.067, gold, 'solid')
+            pole([x, y, z], [x, y + 0.136, z], 0.165, light, 'truss', 8)
+            if (f === 1) pole([x, y, z], [x, y, z - 0.98], 0.067, gold, 'truss')
           }
         }
       }
     }
     for (const z of [mid - 0.49, mid + 0.49]) {
-      pole([-11.2, 5.35, z], [-13.99, 5.35, z], 0.11, gold, 'solid')
-      pole([-11.2, 4.25, z], [-13.99, 5.35, z], 0.056, ochre, 'solid')
+      pole([-11.2, 5.35, z], [-13.99, 5.35, z], 0.11, gold, 'truss')
+      pole([-11.2, 4.25, z], [-13.99, 5.35, z], 0.056, ochre, 'truss')
       box(-11.2, 2.218, z, 0.43, 0.419, 0.44, 0x454047, 'steel')
     }
     for (let h = 5; h < crown; h += 6) {
@@ -110,23 +110,23 @@ export function tower({ box, pole, panel }, street) {
         [0, 0.096, light],
         [0.54, 0.095, gold],
       ]) {
-        pole(rail(i, x, k), rail(i + 1, x, k), r, c, 'solid', 8)
+        pole(rail(i, x, k), rail(i + 1, x, k), r, c, 'truss', 8)
       }
-      pole(rail(i, x, (i % 2) * 0.54), rail(i + 1, x, (1 - (i % 2)) * 0.54), 0.047, gold, 'solid', 4)
+      pole(rail(i, x, (i % 2) * 0.54), rail(i + 1, x, (1 - (i % 2)) * 0.54), 0.047, gold, 'truss', 4)
     }
-    pole(rail(i, -12.9, 0.54), rail(i, -10.96, 0.54), 0.079, gold, 'solid')
-    pole(rail(i, -12.9, 0.54), rail(i + 1, -10.96, 0.54), 0.054, ochre, 'solid', 4)
-    if (i % 2 === 0) pole(rail(i, -12.9), rail(i, -10.96), 0.076, gold, 'solid')
+    pole(rail(i, -12.9, 0.54), rail(i, -10.96, 0.54), 0.079, gold, 'truss')
+    pole(rail(i, -12.9, 0.54), rail(i + 1, -10.96, 0.54), 0.054, ochre, 'truss', 4)
+    if (i % 2 === 0) pole(rail(i, -12.9), rail(i, -10.96), 0.076, gold, 'truss')
   }
   // Bowed cross braces leave the central opening clear to the sky.
-  for (const y of [base + 14, base + 24, base + 34, crown]) {
+  for (const y of [base + 17, base + 24, base + 34, crown]) {
     for (let i = 0; i < 12; i++) {
       const tie = (j, h) => {
         const t = (j - 6) / 6
         return [-11.73, y + h - 1.21 * (1 - t * t), centre + 7.54 * t]
       }
-      for (const h of [0, 1.32]) pole(tie(i, h), tie(i + 1, h), 0.085, gold, 'solid')
-      pole(tie(i, (i % 2) * 1.32), tie(i + 1, ((i + 1) % 2) * 1.32), 0.045, light, 'solid')
+      for (const h of [0, 1.32]) pole(tie(i, h), tie(i + 1, h), 0.085, gold, 'truss')
+      pole(tie(i, (i % 2) * 1.32), tie(i + 1, ((i + 1) % 2) * 1.32), 0.045, light, 'truss')
     }
   }
   // The central truss has a spoked circular motif below the top return.
@@ -137,8 +137,8 @@ export function tower({ box, pole, panel }, street) {
     centre + r * Math.cos((i * Math.PI) / 18),
   ]
   for (let j = 0; j < 36; j++) {
-    for (const r of [3.13, 0.39]) pole(ring(j, r), ring(j + 1, r), 0.085, gold, 'solid')
-    if (j % 3 === 0) pole(ring(j, 0.4), ring(j, 3.13), 0.059, gold, 'solid')
+    for (const r of [3.13, 0.39]) pole(ring(j, r), ring(j + 1, r), 0.085, gold, 'truss')
+    if (j % 3 === 0) pole(ring(j, 0.4), ring(j, 3.13), 0.059, gold, 'truss')
   }
   for (const s of [-1, 1]) {
     for (const f of [-1, 1]) {
@@ -147,10 +147,25 @@ export function tower({ box, pole, panel }, street) {
         ring(f === 1 ? 0 : 18, 3.13),
         0.074,
         light,
-        'solid'
+        'truss'
       )
-      pole([-11.65, hub[1] + s * 4.95, centre + f * 7.51], ring(s * 9, 3.13), 0.069, ochre, 'solid')
+      pole([-11.65, hub[1] + s * 4.95, centre + f * 7.51], ring(s * 9, 3.13), 0.069, ochre, 'truss')
     }
+  }
+  // Ties under the medallion and the angled braces flanking the cap.
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 4; j++) {
+      const y = 39.3 + 1.56 * j
+      pole(
+        [-11.58, y, centre + 7.61 * s],
+        [-11.58, 45.03, centre + s * (j - 1.5) * 2.98],
+        0.072,
+        gold,
+        'truss'
+      )
+    }
+    pole([-11.6, 36.92, centre + 7.61 * s], [-11.6, 41.84, centre], 0.1, light, 'truss')
+    pole([-11.6, 42.21, centre + 7.61 * s], [-11.6, 37.49, centre], 0.077, gold, 'truss')
   }
   // Floodlit fascia on the crossbar above the return.
   box(-11.07, 17.53, centre, 0.29, 2.003, 11.88, 0x583e2a, 'steel')
@@ -166,8 +181,8 @@ export function tower({ box, pole, panel }, street) {
     [1.03, 1.02, 0.97]
   )
   for (const h of [16.54, 18.51]) {
-    box(-11.02, h, centre, 0.17, 0.087, 14.74, gold, 'solid')
-    for (const z of [-7.25, 7.25]) box(-10.58, h, centre + z, 1.14, 0.092, 0.103, gold, 'solid')
+    box(-11.02, h, centre, 0.17, 0.087, 14.74, gold, 'truss')
+    for (const z of [-7.25, 7.25]) box(-10.58, h, centre + z, 1.14, 0.092, 0.103, gold, 'truss')
   }
   for (let j = -3; j <= 3; j++) {
     const z = centre + j * 1.784
@@ -178,7 +193,7 @@ export function tower({ box, pole, panel }, street) {
   }
   // Short horizontal braces and alternating diagonals behind the station sign.
   for (let h = 14; h <= 19.5; h += 1.83) {
-    pole([-13.92, h, centre - 7.73], [-13.92, h, centre + 7.73], 0.093, gold, 'solid')
+    pole([-13.92, h, centre - 7.73], [-13.92, h, centre + 7.73], 0.093, gold, 'truss')
     if (h > 18) continue
     for (let i = 0; i < 10; i++) {
       const z = centre + 1.53 * (i - 5)
@@ -187,7 +202,7 @@ export function tower({ box, pole, panel }, street) {
         [-13.92, h + ((i + 1) % 2) * 1.83, z + 1.53],
         0.049,
         ochre,
-        'solid'
+        'truss'
       )
     }
   }

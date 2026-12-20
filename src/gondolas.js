@@ -283,7 +283,7 @@ const fragmentShader = /*glsl*/ `
         join=mix(join,1.,smoothstep(.042,.19,fwidth(a)));
         float core=1.-smoothstep(.009,.037,abs(radial-1.386));
         core=mix(core,.41,smoothstep(.04,.093,fwidth(radial)));
-        c=(led+vec3(1.,.95,.92)*core*.88)*(.24+.76*join);
+        c=(led+vec3(1.,.95,.92)*core*.36)*(.24+.76*join);
       }else if(kind<3.5) c*=1.25;
       else if(kind<4.5){
         c*=vec3(1.09,.948,.83)*(.59+.23*n.y+.12*abs(n.x));
@@ -302,7 +302,7 @@ const colors = [
   [1.18, 0.067, 0.83],
   [0.548, 0.15, 1.35],
   [0.119, 0.789, 1.13],
-  [0.113, 1.194, 0.682],
+  [0.036, 1.64, 0.691],
   [1.31, 0.68, 0.12],
 ]
 export function gondolas(app, bank) {
@@ -348,7 +348,7 @@ export function gondolas(app, bank) {
   const seats = Array.from({ length: carCount }, () => new T.Matrix4())
   const target = new T.Vector3()
   function update(t) {
-    const q = T.MathUtils.euclideanModulo(t / 7, colors.length),
+    const q = T.MathUtils.euclideanModulo(t / 5.5 + 4, colors.length),
       i = Math.floor(q) % colors.length
     led
       .fromArray(colors[i])

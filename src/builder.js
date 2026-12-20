@@ -48,6 +48,7 @@ export async function builder(app) {
     'dishes',
     'stone',
     'market',
+    'fortune',
     'trees',
     'type',
     'products',

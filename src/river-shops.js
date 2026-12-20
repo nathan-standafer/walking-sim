@@ -56,6 +56,8 @@ export function buildRiverShops(b, units, occupants) {
     const n = Math.floor(z / 9)
     const styles = [0, 5, 2, 3, 4, 1, 7, 0, 6, 4, 5, 1, 3, 7, 2, 0, 4, 3, 1, 5, 6, 7]
     let id = styles[(n + 44 + (side > 0 ? 7 : 0)) % styles.length]
+    if (side < 0 && z === -67.5) id = 3
+    if (side < 0 && z === -85.5) id = 2
     if (side < 0 && [-58.5, -49.5].includes(z)) id = 8
     if (side > 0) id = { 3: 6, 12: 0, 21.5: 3, 41: 2, 50: 4 }[z] ?? id
     unit.style = names[id]
