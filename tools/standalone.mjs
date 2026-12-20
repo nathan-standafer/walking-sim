@@ -6,6 +6,7 @@ let html = await read('index.html')
 const files = {}
 for (const folder of ['assets', 'textures', 'models']) {
   for (const filename of await readdir('dist/' + folder)) {
+    if (folder === 'textures' && ['people.png', 'staff.png'].includes(filename)) continue
     const type = media[filename.split('.').at(-1)]
     if (!type) continue
     const path = folder + '/' + filename

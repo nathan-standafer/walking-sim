@@ -26,6 +26,9 @@ export const views = [
   { name: 'Drinks aisle', x: 22.55, z: 31.41, h: 2.025, yaw: 2.936, pitch: -0.225 },
   { name: 'By the railing', x: 10.81, z: 34.24, h: 2.01, yaw: 0.028, pitch: -0.155 },
   ...shopViews,
+  { name: 'Bridge crossing', x: -8, z: 0, h: 5.71, yaw: 1.57, pitch: -0.145 },
+  { name: 'Evening stroll', x: 11.86, z: 37.3, h: 2.01, yaw: 2.84, pitch: -0.135 },
+  { name: 'River cruise', x: 7.92, z: 20.5, h: 1.35, yaw: -1.73, pitch: -0.26 },
 ]
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export const modAngle = (v) => Math.atan2(Math.sin(v), Math.cos(v))

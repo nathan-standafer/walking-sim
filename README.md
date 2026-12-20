@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-**Character detail** — The public build uses camera-facing pedestrian artwork for the three visitors around the store. The screenshots show an optional local build with textured human meshes. The [character setup](#prepare-three-people-for-close-views) explains how to enable them. The store, automatic doors, water, reflections and walking routes work in both builds.
+**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 532 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
 
 Open [the river](http://localhost:5173/) or [the shop entrance](http://localhost:5173/?view=6). To try the store, press **6**, switch on sound with **M** and hold **W**. The doors slide apart, the chime plays, and the river sounds fade as you walk inside. Turn around between the shelves to see the canal through the glass.
 
@@ -80,7 +80,7 @@ The scene has 61 furnished storefronts in addition to Tonbori Mart. That count i
 | [18](http://localhost:5173/?view=18) | Souvenirs | [Beckoning cats](progress/shop-17.jpg) |
 
 1. **Open the ground floor.** [city.js](src/city.js) starts the building mass above the ceiling and passes each shop’s bank, centre and width to [river-shops.js](src/river-shops.js). The local X axis runs to the viewer’s right, Y points up from the floor and depth increases into the room. The rooms extend 4.9 to 9.8 metres behind the front.
-2. **Separate the visible layers.** Windows, doors, counters, tables, lighting, shelves and cooking equipment have their own geometry. The old storefront artwork supplies selected signs and curtains. Kitchen details use textured walls. Chefs and diners use curved photographic cutouts, with subtle motion, modeled lower legs for seated guests and soft shadows baked onto the floor. Moving sideways reveals the space between these layers.
+2. **Separate the visible layers.** Windows, doors, counters, tables, lighting, shelves and cooking equipment have their own geometry. The old storefront artwork supplies selected signs and curtains. Kitchen details use textured walls. The room builder places chefs at workstations and anchors diners to the same coordinates used to build the stools. Their bodies animate independently of the furniture and cast soft contact shadows. Moving sideways reveals the space between these layers.
 3. **Light the windows.** [shopfront.js](src/shopfront.js) shades wood, tile, steel, ceramics and brass. The glass uses a live reflection mirrored across the current bank. Animated noise creates wisps of steam. With sound on, the hiss of the nearest grill moves across the stereo field as you walk.
 4. **Limit drawing work.** The opaque parts of each address share an indexed mesh. Put small props after the call to `room.coarse()` so their triangles drop out beyond 35 metres. The room, main furniture and lighting stay visible across the river. Glass and steam use separate shared batches.
 
@@ -99,9 +99,22 @@ Tonbori Mart is a fictional convenience store and the only shop with a walkable 
 
 To move a shelf, edit its row in `shelves` in `shop-layout.js`. The fields are X, Z, length, depth, facing direction and tray count. A facing direction of zero stocks both sides. Check the nearby hanging signs in `store.js`, walk around the ends and run the route and store tests below.
 
+### Animate a crowd from 18 reusable people
+
+![People crossing Ebisubashi in both directions](progress/crowd-18.jpg)
+
+The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 74 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The three visitors at Tonbori Mart bring the total to 532.
+
+1. **Prepare the bodies.** [crowd.py](tools/crowd.py) uses Blender to simplify the textured figures at three detail levels. It fits a 15-joint skeleton, smooths weights along connected surfaces and writes an embedded texture per character. For example, the commuter’s case shares a seam with his trousers in the source. Separating that seam lets the case follow the wrist while the thigh moves freely.
+2. **Vary each appearance.** [crowd.js](src/crowd.js) seeds the cast, proportions, coat and trouser dyes, fabric patterns and timing. The material keeps the original texture detail under the dye. Each mesh and detail level shares a draw call. One floating-point texture holds the joint matrices for all actors, so reflected views get the same pose as the main camera.
+3. **Set routes and actions.** [crowd-paths.js](src/crowd-paths.js) lays out continuous paths on each level. Walkers pass the player, keep space between shoulders and sometimes travel in pairs. [crowd-motion.js](src/crowd-motion.js) uses distance travelled to drive the hips, knees and ankles. The feet roll from heel to toe. Those with long skirts or coats stay at the railing or in shops. A separate seated pose follows the height of each stool or bench. The cruiser’s transform moves all passengers with the hull.
+4. **Anchor small objects.** [crowd-props.js](src/crowd-props.js) positions camera phones, paper bags and chopsticks using the animated wrist and head transforms. Check both sides of a figure through a full stride or gesture when changing a grip. Some clothing is joined to the hands in the source models, so those characters use a smaller range of motion.
+
+The walk uses procedural motion. Faces and hairstyles repeat at close range, and the paths use local sidesteps to avoid nearby pedestrians. Interior scenes are designed for viewing through the windows. Tonbori Mart remains the walkable shop.
+
 ### Prepare three people for close views
 
-At startup or build time, [the Vite config](vite.config.js) checks for `public/models/visitors.glb`. When it is absent, [life.js](src/life.js) places three figures from the included pedestrian atlas at the same positions. The more distant crowd always uses this atlas.
+At startup or build time, [the Vite config](vite.config.js) checks for `public/models/visitors.glb`. When it is absent, [crowd.js](src/crowd.js) places three rigged figures from the included library at the same positions.
 
 The optional figures shown below use textured [3DPEOPLE models](https://3dpeople.com/en/free-3dpeople/) prepared in Blender. No Higgsfield generation was used. If you have permission to adapt these assets, the optional Blender command under [Rebuild the art assets](#rebuild-the-art-assets) prepares the file. Restart Vite after adding or removing it.
 
@@ -121,19 +134,23 @@ An independent critic compared the [first render](progress/view-0.jpg), [second 
 
 The shop review caught a register stand covering the screen, shelf signs in the wrong places, washed-out clothing and a heavy shadow between the shopper’s shoes. When reviewing changes, inspect the checkout at eye level and from the side, then walk back through the doors to check the moving glass and the view of the river.
 
+The crowd review compared opposite sides of the bridge with [the Ebisubashi reference](picture_assets/Osaka_Dotonbori_Ebisu_Bridge.jpg). Frame-by-frame checks against the paving seams caught hand and shoe stretching, a half-cycle timing error and an overly bent stance. A useful regression view is the side-on crossing in the second shot of the crowd film.
+
 ## Test and export
 
-Run `npm test` for the stairs, bridge, railings, store fixtures, people and viewpoint checks. The suite also simulates the guided route at 10, 30, 60 and 120 frames per second.
+Run `npm test` for the stairs, bridge, railings, store fixtures, people and viewpoint checks. It checks the GLB rigs, stride continuity, paths and seats, and simulates the guided route at 10, 30, 60 and 120 frames per second.
 
 With the dev server on port 5173, run these in a second terminal. Set `CHROME` to your Chromium executable if it is outside `/usr/bin/chromium`.
 
 | Command | What it checks or produces |
 | --- | --- |
 | `npm run smoke` | Desktop, keyboard, tour, sound and emulated touch controls |
-| `node tools/check-store.mjs` | Three pedestrian sprites or the optional mesh triangle counts, door and glass alignment, entry and exit |
+| `node tools/check-store.mjs` | Three rigged visitors or the optional mesh triangle counts, door and glass alignment, entry and exit |
+| `node tools/check-crowd.mjs` | Validate model batches, nine animated actions, shop occupancy and passenger positions relative to the boat |
 | `node tools/check-fronts.mjs` | Render all 61 rooms, check geometry and detail switching, and cycle all nine shop views |
 | `VIEWS=t,6,7,8,9 node tools/benchmark.mjs` | Frame times at a 1920 × 1080 viewport along the tour and at the store |
 | `TAG=review W=1440 H=900 npm run capture -- 0 5 6 7 8` | River and store stills in `progress/`. Capture indices start at zero, so index 5 corresponds to key 6 |
+| `npm run film -- --crowd` | Silent 26-second crowd preview in `progress/Crowd.mp4`, including a camera inside the ramen bar |
 | `npm run film` | Silent river walkthrough in `progress/Dotonbori.mp4` |
 | `npm run film -- --store` | Silent store walkthrough in `progress/Tonbori-Mart.mp4` |
 | `npm run film -- --shops` | Silent 37-second tour of the bridge lane and nine storefront types in `progress/River-Shops.mp4` |
@@ -147,17 +164,33 @@ npm run standalone
 BASE_URL="file://$PWD/Dotonbori.html" npm run smoke
 BASE_URL="file://$PWD/Dotonbori.html" node tools/check-store.mjs
 BASE_URL="file://$PWD/Dotonbori.html" node tools/check-fronts.mjs
+BASE_URL="file://$PWD/Dotonbori.html" node tools/check-crowd.mjs
 ```
 
 ## Rebuild the art assets
 
 - **Waterfront meshes** — `npm run models` runs Blender in the background and rewrites `public/models/river.glb`. The scripts were tested with Blender 5.2.
 - **Lettering** — `npm run letters` uses Chromium and the host’s Japanese fonts to bake `type.png`, `retail.png` and `venues.png`. Install Noto Sans CJK JP and Noto Serif CJK JP before regenerating them.
-- **Image textures** — The built-in image generation tool supplied eleven textures, including the storefronts, kitchen walls, staff, menu photographs, product labels and posters. [The prompt log](tools/texture-prompts.md) records the filenames and prompts. If you regenerate a sheet, check its cell boundaries against the crop coordinates in the source. The tracked PNGs preserve the working layout.
+- **Image textures** — The built-in image generation tool supplied eleven textures, including the storefronts, kitchen walls, staff, menu photographs, product labels and posters. [The prompt log](tools/texture-prompts.md) records the filenames and prompts. If you regenerate a sheet, check its cell boundaries against the crop coordinates in the source. The tracked PNGs preserve the working layout. The old staff and pedestrian sheets are unused and omitted from the offline file.
 - **Optional people** — Check the [3DPEOPLE terms](https://3dpeople.com/en/terms-and-conditions/) and obtain any required permissions before adapting the models. Obtain the three original ZIP packages separately. Place them outside the repository in one directory with `Juliette`, `Camilo` and `Vivian` in the respective filenames, preserving capitalization. Replace the final argument below with that directory.
 
 ```sh
 blender -b -noaudio -t 4 --factory-startup --disable-autoexec --python-exit-code 1 --python tools/people.py -- /path/to/archives
+```
+
+### Rebuild the crowd library
+
+The included `public/models/crowd.glb` is ready to use. The source people and embedded textures come from [Mint](https://mint.gg/free-3d-models/collection/people/realistic). Mint lists the individual downloads as CC0, including the [commuter](https://mint.gg/free-3d-models/japanese-businessman) and [sushi chef](https://mint.gg/free-3d-models/sushi-chef). [people.tsv](tools/people.tsv) records each internal name, Mint page slug and SHA-256 digest. The exporter checks the original bytes before rigging.
+
+To regenerate the GLB from the project root, use a POSIX shell with curl and Blender 5.2 installed. This downloads the source GLBs into a temporary directory and replaces the generated library.
+
+```sh
+sources=$(mktemp -d)
+while read -r name slug digest; do
+  curl -fLsS "https://mint.gg/free-3d-models/download/$slug" -o "$sources/$slug.glb" || break
+done < tools/people.tsv
+blender -b -noaudio -t 4 --factory-startup --disable-autoexec --python-exit-code 1 --python tools/crowd.py -- "$sources"
+npm test
 ```
 
 Run `npm run standalone` again after changing any source file or asset to refresh the offline copy.

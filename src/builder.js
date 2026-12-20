@@ -35,12 +35,10 @@ export async function builder(app) {
   for (const name of [
     'blocks',
     'shops',
-    'staff',
     'kitchens',
     'venues',
     'dishes',
     'stone',
-    'people',
     'market',
     'trees',
     'type',

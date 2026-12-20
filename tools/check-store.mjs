@@ -2,7 +2,6 @@
 // meshes used for rendering. Supports both an offline file and the dev server.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
@@ -28,11 +27,11 @@ try {
       draw(window.clock)
       const scene = boat.parent
       const location = sim.p
-      const sprites = scene.getObjectByName('VisitorSprites')
+      const locals = window.test.crowd.actors.filter((a) => a.mart)
       return {
         location,
-        sprites: sprites?.geometry.attributes.origin.count ?? 0,
-        meshes: sprites
+        locals: locals.length,
+        meshes: locals.length
           ? []
           : ['Camilo', 'Juliette', 'Vivian'].map((name) => {
               const model = scene.getObjectByName(name)
@@ -48,11 +47,11 @@ try {
     }, frames)
   const start = await frame(0)
   assert.equal(start.location.name, 'Tonbori Mart')
-  if (existsSync(new URL('../public/models/visitors.glb', import.meta.url))) {
+  if (!start.locals) {
     assert.equal(start.meshes.length, 3)
     assert.ok(start.meshes.every((n) => n > 10000))
   } else {
-    assert.equal(start.sprites, 3)
+    assert.equal(start.locals, 3)
   }
   assert.ok(start.sliders.every((n) => n === 0))
   await page.keyboard.down('w')
@@ -73,7 +72,7 @@ try {
   assert.ok(Math.abs(outside.location.x - start.location.x) < 0.001 && outside.sliders.every((n) => n === 0))
   assert.deepEqual(errors, [])
   console.log('Walked both directions through the automatic doors.', {
-    sprites: start.sprites,
+    locals: start.locals,
     triangles: start.meshes,
   })
 } finally {

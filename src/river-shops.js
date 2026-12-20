@@ -42,23 +42,13 @@ const headers = [
   [631, 949, 619, 76],
 ]
 const menu = (id) => [256 * id + 3, 1027, 250, 378]
-const faces = [
-  [10, 4, 325, 491],
-  [383, 9, 354, 486],
-  [749, 10, 393, 485],
-  [1193, 12, 327, 483],
-  [4, 513, 357, 507],
-  [397, 517, 330, 503],
-  [751, 513, 402, 507],
-  [1171, 508, 362, 514],
-]
 const cell = (id) => [4 + (id % 2) * 627, 4 + Math.floor(id / 2) * 418, 619, 409]
 const pack = (id) => [5 + (id % 4) * 312, 5 + [0, 329, 630, 947][id >> 2], 301, [318, 291, 306, 303][id >> 2]]
 const poster = (id) => [4 + (id % 2) * 543, 4 + Math.floor(id / 2) * 724, 535, 716]
 
 // The historic front artwork is cut into signboards and menu cards.
 // Each room has separate front, seating, serving, kitchen and back-wall layers.
-export function buildRiverShops(b, units) {
+export function buildRiverShops(b, units, occupants) {
   const sequence = Array(names.length).fill(0)
   b.mats.steam = steamMaterial(b.app.shared)
   const rooms = units.map((unit, index) => {
@@ -187,50 +177,27 @@ export function buildRiverShops(b, units) {
       box(x, 1.002, d - 0.179, 0.403, 0.117, 0.039, oak, wood)
       box(x, 0.224, d - 0.157, 0.364, 0.026, 0.031, 0xc7a777, brass)
     }
-    function human(x, d, i, flip = false, extra = 0) {
-      const chef = i < 4,
-        height = (chef ? 0.906 : 0.806) + extra
-      const bottom = chef ? 0.87 : 0.578
-      picture(
-        'staff',
-        faces[i],
-        x,
-        bottom + height * 0.5,
-        d,
-        (height * faces[i][2]) / faces[i][3],
-        height,
-        0,
-        chef ? [1.15, 1.08, 1.02] : [0.98, 0.96, 1.01],
-        0.115,
-        flip
-      )
-      if (!chef) {
-        drum(x, 0.655, d, 0.177, 0.086, 0x1f1a1e, cloth, 12)
-        shadow(x, d + 0.108, 0.896, 0.846, 0.57)
-        for (const q of [-1, 1]) {
-          const X = x + q * 0.106,
-            foot = d + 0.216 + q * 0.034
-          const pants = i === 6 ? 0x433733 : 0x231f26
-          box(X, 0.616, d + 0.147, 0.142, 0.116, 0.336, pants, cloth)
-          turn(
-            X,
-            0.08,
-            foot,
-            [
-              [0.057, 0],
-              [0.059, 0.103],
-              [0.073, 0.224],
-              [0.082, 0.54],
-            ],
-            pants,
-            cloth,
-            8
-          )
-          for (let s = 0; s < 2; s++)
-            drum(X, 0.079, foot + s * 0.106, 0.07, 0.112 - 0.025 * s, 0x1a1416, ceramic)
-          shadow(X, foot, 0.24, 0.46, 0.91)
-        }
-      }
+    function place(x, d, name, action, turn, seat) {
+      occupants.push({
+        x: side * (15 + d),
+        y: 2.035,
+        z: z + side * x,
+        yaw: (side * pi) / 2 + turn,
+        name,
+        action,
+        room: index,
+        seat,
+      })
+      shadow(x, d, 0.86, 0.77, 0.62)
+    }
+    function diner(x, d, turn = 0) {
+      const guests = ['street', 'bomber', 'shoulderbag', 'student', 'jacket', 'worker', 'grandpa', 'hood']
+      const name = guests[(seed + occupants.length * 3) % guests.length]
+      place(x, d, name, 'dine', turn, 0.63)
+    }
+    function cook(x, d, i) {
+      const staff = ['sushi', 'chef', 'ladle', 'barista']
+      place(x, d, staff[i], 'cook', pi + 0.32 * Math.sin(x * 2 + seed))
     }
     function bottle(x, y, d, i, scale = 1) {
       const colors = [0x594021, 0x153228, 0x39201d, 0x6f3c14, 0x253737]
@@ -537,13 +504,13 @@ export function buildRiverShops(b, units) {
         const x = ((i + 0.5) / count - 0.5) * w
         stool(x, counter - 0.866, id !== 4)
         if ((i + seed) % 3 === 0 || (i + seed) % 5 === 0)
-          human(x, counter - 0.866, 4 + ((i + seed) % 4), i % 2 === 0, 0.024 * (i % 3))
+          diner(x, counter - 0.866, 0.105 * Math.sin(i + seed))
         if (id === 7) box(x, 1.048, counter, 0.571, 0.014, 0.363, 0x51494a, steel)
         if (sushi) box(x, 1.161, counter + 0.326, 0.78, 0.137, 0.236, 0xd2d6cc, steel)
       }
       for (let i = 0; i < 2; i++) {
         const x = (i - 0.5) * w * 0.405 + mirror * 0.309
-        human(x, counter + 0.756, i === 0 ? [3, 1, 1, 0, 2, 3, 3, 1][id] : [1, 3, 0, 3, 1, 1, 3, 2][id], !!i)
+        cook(x, counter + 0.756, i === 0 ? [3, 1, 1, 0, 2, 3, 3, 1][id] : [1, 3, 0, 3, 1, 1, 3, 2][id])
       }
       for (let x = -Math.floor((W - 0.43) / 2) * 2; x < W - 0.43; x += 2) {
         pendant(x, 2.43, counter - 0.132, Math.round(x * 0.5))
@@ -562,7 +529,7 @@ export function buildRiverShops(b, units) {
           for (let s of [-1, 1]) {
             stool(x + s * 0.359, d - 0.527)
             if ((seed + 3 * i + s) % 4 !== 0 && (i !== 0 || s === mirror))
-              human(x + s * 0.359, d - 0.527, 4 + ((seed + i + 4 + s) % 4), s > 0)
+              diner(x + s * 0.359, d - 0.527, s * 0.36)
             dish(x + s * 0.271, 0.849, d - 0.091, 1)
           }
           bottle(x + 0.193, 0.852, d + 0.231, seed + i + 1, 1.08)
@@ -578,7 +545,7 @@ export function buildRiverShops(b, units) {
           box(x, 0.809, 1.285, 1.621, 0.076, 0.853, oak, wood)
           box(x, 0.86, 1.285, 0.724, 0.031, 0.416, 0x363637, steel)
           for (let q of [-1, 1]) stool(x + 0.313 * q, 0.624, false)
-          human(x + f * 0.304, 0.627, 4 + ((seed + (f === 1 ? 0 : 1)) % 4), f === -1)
+          diner(x + f * 0.304, 0.627, f * 0.16)
           dish(x + 0.514, 0.85, 1.197, 1)
           bottle(x - 0.474, 0.856, 1.448, seed, 1.16)
           drum(x, 0.91, 1.285, 0.153, 0.062, 0xb65d22, ceramic, 16)
@@ -652,9 +619,9 @@ export function buildRiverShops(b, units) {
         box(X, 2.553, 1.138, 1.478, 0.396, 1.58, 0x8b7166, steel)
         box(X, 2.321, 0.609, 1.276, 0.038, 0.142, hot, lit)
         pendant(X + 0.427, 2.263, 0.059, i)
-        if (i !== 0) human(X, 1.015, i < 0 ? 1 : 2, mirror === -1, 0.125)
+        if (i !== 0) cook(X, 1.015, i < 0 ? 0 : 2)
       }
-      human(x + 0.193, 2.53, 3, true, 0.1)
+      cook(x + 0.193, 2.53, 1)
       for (const s of [-1, 1]) {
         const X = x + s * (w * 0.5 - 0.15)
         box(X, 1.786, 0.039, 0.083, 1.353, 0.107, black, steel)
@@ -772,9 +739,8 @@ export function buildRiverShops(b, units) {
         box(0, 2.993, 0.773 + i * 1.88, 1.263, 0.036, 0.171, hot, lit)
       }
       picture('shops', [254, 1043, 183, 192], 0, 1.48, depth - 0.12, 3.513, 2.96)
-      picture('people', [280, 512, 224, 502], -0.42, 0.857, 6.64, 0.76, 1.695)
-      picture('people', [54, 524, 193, 495], -1.027, 0.799, 6.04, 0.618, 1.584)
-      shadow(-0.69, 6.42, 1.625, 1.54)
+      place(-0.35, 6.64, 'parka', 'talk', 2.35)
+      place(-1.027, 6.04, 'grandpa', 'talk', -0.9)
       box(0, 2.797, 0.036, 2.5, 0.411, 0.128, black)
       picture('type', [1027, 1924, 1018, 120], 0, 2.797, -0.039, 2.433, 0.351)
     }
@@ -885,22 +851,8 @@ export function buildRiverShops(b, units) {
         } else
           lightbox(x, 2.33, 1.249, 1.364, 0.273, [4 + i * i * 1024, 207 + 216 * (i + 1), 1015, 199], 'retail')
       }
-      const customer = seed % 2 ? [1321, 505, 177, 516] : [546, 518, 193, 502]
-      picture('people', customer, 0.804 * mirror, 0.852, 2.56, 0.63, 1.687, 0, 0xffffff, 0.054, mirror > 0)
-      shadow(0.804 * mirror, 2.56, 0.962, 0.83)
-      picture(
-        'people',
-        [818, 32, 168, 454],
-        -0.687 * mirror,
-        0.836,
-        4.23,
-        0.607,
-        1.662,
-        0.12,
-        0xffffff,
-        0.054
-      )
-      shadow(-0.687 * mirror, 4.23, 0.991, 0.833)
+      place(0.804 * mirror, 2.56, ['pleats', 'coat', 'sweater'][variation], 'browse', -mirror * 1.18)
+      place(-0.687 * mirror, 4.23, ['worker', 'hood', 'grandma'][variation], 'browse', mirror * 1.54)
     }
     function giftStand(x) {
       shadow(x, 1.21, 3.995, 2.128)

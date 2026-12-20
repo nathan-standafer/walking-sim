@@ -12,23 +12,10 @@ export const paint = 0,
   cloth = 5,
   ceramic = 7,
   brass = 8
-const textures = [
-  'shops',
-  'kitchens',
-  'staff',
-  'products',
-  'posters',
-  'retail',
-  'market',
-  'type',
-  'venues',
-  'people',
-  'dishes',
-]
+const textures = ['shops', 'kitchens', 'products', 'posters', 'retail', 'market', 'type', 'venues', 'dishes']
 const vertexShader = /*glsl*/ `
   attribute vec3 color;
   attribute float kind;
-  uniform float time;
   varying vec3 local,world,tint;
   varying vec2 st;
   flat varying int surface;
@@ -36,11 +23,6 @@ const vertexShader = /*glsl*/ `
     local=position;
     tint=color; st=uv;
     surface=int(kind+.5);
-    if(surface==12){
-      float height=smoothstep(.74,1.52,local.y);
-      local.x+=height*.015*sin(time*1.64+local.z*7.+modelMatrix[3].z);
-      local.y+=height*.009*cos(time*1.7+modelMatrix[3].z+local.x);
-    }
     world=(modelMatrix*vec4(local,1.)).xyz;
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
   }`
@@ -48,7 +30,7 @@ const fragmentShader = /*glsl*/ `
   varying vec3 local,world,tint;
   varying vec2 st;
   flat varying int surface;
-  uniform sampler2D shops,kitchens,staff,products,posters,retail,market,type,venues,people,dishes,grain,contact;
+  uniform sampler2D shops,kitchens,products,posters,retail,market,type,venues,dishes,grain,contact;
   uniform float bar;
   uniform vec3 warmth;
   uniform vec2 room;
@@ -74,22 +56,18 @@ const fragmentShader = /*glsl*/ `
       vec4 albedo=vec4(1.);
       if(surface==10)albedo=texture2D(shops,st);
       if(surface==11)albedo=texture2D(kitchens,st);
-      if(surface==12)albedo=texture2D(staff,st);
-      if(surface==13)albedo=texture2D(products,st);
-      if(surface==14)albedo=texture2D(posters,st);
-      if(surface==15)albedo=texture2D(retail,st);
-      if(surface==16)albedo=texture2D(market,st);
-      if(surface==17)albedo=texture2D(type,st);
-      if(surface==18)albedo=texture2D(venues,st);
-      if(surface==19)albedo=texture2D(people,st);
-      if(surface==20)albedo=texture2D(dishes,st);
+      if(surface==12)albedo=texture2D(products,st);
+      if(surface==13)albedo=texture2D(posters,st);
+      if(surface==14)albedo=texture2D(retail,st);
+      if(surface==15)albedo=texture2D(market,st);
+      if(surface==16)albedo=texture2D(type,st);
+      if(surface==17)albedo=texture2D(venues,st);
+      if(surface==18)albedo=texture2D(dishes,st);
       if(albedo.a<.49)discard;
       col*=albedo.rgb;
-      if(surface==12)col*=warmth*(.72+.29*smoothstep(.75,1.44,P.y))*(.91+.17*pools);
       if(surface==11)col*=(.67+.28*smoothstep(0.,.6,P.y))*(.78+.22*smoothstep(0.,.57,room.x-abs(P.x)));
-      if(surface==13)col*=ao*ceilingLight;
-      if(surface==18)col*=.94+.08*noiseAt(P.xy*207.)+.13*pools;
-      if(surface==19)col*=ceilingLight*warmth*(.65+.47*smoothstep(.06,1.3,P.y));
+      if(surface==12)col*=ao*ceilingLight;
+      if(surface==17)col*=.94+.08*noiseAt(P.xy*207.)+.13*pools;
     }else if(surface!=4){
       float grainVal=noiseAt(vec2(P.x+P.z,P.y)*217.);
       float light=.78+.25*n.y-.06*n.z-.075*sign(world.x)*n.x;

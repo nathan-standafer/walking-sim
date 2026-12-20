@@ -85,7 +85,7 @@ const fragment = /*glsl*/ `
     gl_FragColor=vec4(mix(display,vec3(.13,.13,.22),1.-exp(-max(0.,distance(p,cameraPosition)-12.)*.004)),1.);
   }`
 export async function visitors(app, street) {
-  if (!__HAS_VISITOR_MESHES__) return street.visitorSprites(people)
+  if (!__HAS_VISITOR_MESHES__) return () => {}
   const path = '/models/visitors.glb'
   const library = await new GLTFLoader().loadAsync(window.embedded?.[path] ?? path)
   const group = new T.Group()

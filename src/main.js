@@ -1,3 +1,4 @@
+import { buildCrowd, loadCrowd } from './crowd.js'
 import { buildRiverShops } from './river-shops.js'
 import { buildStore } from './store.js'
 import { visitors } from './visitors.js'
@@ -13,16 +14,18 @@ import { player } from './player.js'
 async function start() {
   const canvas = document.querySelector('canvas')
   const app = createRenderer(canvas)
-  const b = await builder(app)
+  const [b, library] = await Promise.all([builder(app), loadCrowd()])
   const shopfronts = buildCity(b, label)
   promenade(b, label)
   const street = life(b)
   const wheel = detail(b, street, label)
   const updateVisitors = await visitors(app, street)
   const shop = buildStore(b)
-  const updateShops = buildRiverShops(b, shopfronts)
+  const occupants = []
+  const updateShops = buildRiverShops(b, shopfronts, occupants)
   const boat = b.finish()
   street.finish(boat)
+  const crowd = buildCrowd(app, library, occupants)
   const { camera } = app
   const sim = player(canvas, camera, shopfronts)
   function draw(t = 0) {
@@ -36,6 +39,7 @@ async function start() {
       22 - ((t * 1.95 + 144) % 283) + 144
     )
     boat.rotation.z = 0.007 * Math.sin(t * 1.63)
+    crowd.update(camera, t, boat)
     app.draw(t, boat)
   }
   let scale = 1
@@ -44,6 +48,7 @@ async function start() {
     document.body.className = 'ready gone'
     document.querySelector('#loading').remove()
     window.test = {
+      crowd,
       setView(v) {
         if (Array.isArray(v)) {
           camera.position.set(...v.slice(0, 3))

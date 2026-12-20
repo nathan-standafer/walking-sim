@@ -7,7 +7,7 @@ export function player(canvas, camera, shopfronts) {
     dialog = el('dialog'),
     stick = el('#stick')
   const p = { ...views[0] }
-  const firstShop = views.length - shopViews.length
+  const firstShop = views.indexOf(shopViews[0])
   let nextShop = 0
   let lean = 0
   let tracking = null,
@@ -42,7 +42,7 @@ export function player(canvas, camera, shopfronts) {
   }
   function setView(index, quiet = false) {
     stop()
-    nextShop = index < firstShop ? 0 : (index - firstShop + 1) % shopViews.length
+    nextShop = !shopViews.includes(views[index]) ? 0 : (index - firstShop + 1) % shopViews.length
     Object.assign(p, views[index])
     if (index === 0 && camera.aspect < 0.8) {
       p.yaw = 0.647
@@ -107,7 +107,7 @@ export function player(canvas, camera, shopfronts) {
       button.append(key)
     }
     button.onclick = () => setView(i)
-    el(i < firstShop ? '#places' : '#windows').append(button)
+    el(shopViews.includes(v) ? '#windows' : '#places').append(button)
   }
   if (!document.fullscreenEnabled) el('#full').hidden = true
   for (const [name, fn] of Object.entries({
