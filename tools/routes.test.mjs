@@ -1,0 +1,108 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { access, move, tour, views } from '../src/route.js'
+
+test('Every short staircase connects both levels in both directions', () => {
+  for (const s of [-1, 1])
+    for (const z of access) {
+      const p = { x: s * 8.5, z, h: 1.35 }
+      move(p, 3.48 * s, 0)
+      assert.ok(Math.abs(p.h - 2.01) < 1e-6)
+      assert.ok(Math.abs(p.x) > 11.9, 'blocked upper exit at ' + z)
+      move(p, -3.48 * s, 0)
+      assert.equal(p.h, 1.35)
+    }
+})
+test('Walk under the bridge or climb and come down on the opposite bank', () => {
+  for (const s of [-1, 1])
+    for (const d of [-1, 1]) {
+      const p = { x: s * 8.73, z: d * 15, h: 1.35 }
+      move(p, 0, -30 * d)
+      assert.equal(p.h, 1.35)
+      assert.ok(Math.abs(p.z + 15 * d) < 0.1)
+      move(p, s * 3.1, 0)
+      move(p, 0, d * 15)
+      assert.equal(p.h, 5.71)
+      move(p, -s * 23.65, 0)
+      move(p, 0, d * 15)
+      assert.ok(Math.abs(p.h - 2.01) < 1e-6)
+      assert.equal(Math.sign(p.x), -s)
+      move(p, s * 3.1, 0)
+      assert.equal(p.h, 1.35)
+    }
+})
+test('Railings and ends stop the player even at a large time step', () => {
+  for (const s of [-1, 1]) {
+    const p = { x: s * 8.5, z: 20, h: 1.35 }
+    move(p, -s * 18, 0)
+    assert.ok(p.x * s > 7.8)
+    move(p, s * 18, 0)
+    assert.ok(p.x * s < 10)
+    move(p, 0, 300)
+    assert.ok(p.z <= 80)
+    move(p, 0, -300)
+    assert.ok(p.z >= -111)
+  }
+})
+test('Entire guided walk works at multiple frame rates', () => {
+  for (const fps of [10, 30, 60, 120]) {
+    const p = { ...views[0] }
+    for (let j = 1; j < tour.length; j++) {
+      const [x, z] = tour[j]
+      let i = 0
+      while (Math.hypot(p.x - x, p.z - z) > 0.07) {
+        assert.ok(i++ < 30 * fps, 'stalled approaching waypoint ' + j)
+        const k = Math.min(1, 1.68 / fps / Math.hypot(p.x - x, p.z - z))
+        move(p, (x - p.x) * k, (z - p.z) * k)
+      }
+    }
+    assert.equal(p.h, 1.35)
+    assert.ok(p.x > 7.8)
+  }
+})
+
+test('The shop entrance connects to the river and both aisles, with solid fixtures', () => {
+  const p = { ...views[5] }
+  move(p, 18, 0)
+  assert.ok(p.x > 23.48 && p.x <= 23.56)
+  move(p, 22.76 - p.x, 0)
+  move(p, 0, -4)
+  assert.ok(p.z < 26.6)
+  move(p, -8, 0)
+  assert.ok(p.x > 18.92, 'cashier counter')
+  move(p, 0, 4)
+  assert.ok(p.z < 28.21, 'left rack')
+  move(p, 0, 26.5 - p.z)
+  move(p, 22.75 - p.x, 0)
+  move(p, 0, 4)
+  move(p, 16.99 - p.x, 0)
+  move(p, 0, 3.5)
+  move(p, 3.4, 0)
+  assert.ok(p.x > 20, 'right aisle')
+  move(p, 0, -5)
+  assert.ok(p.z > 32.8, 'right rack')
+  move(p, -12, 0)
+  assert.ok(p.x >= 15.34, 'inside of window')
+  move(p, 0, 30.5 - p.z)
+  move(p, -3.6, 0)
+  assert.equal(p.h, 2.01)
+  move(p, 0, -2.3)
+  move(p, 5, 0)
+  assert.ok(p.x <= 14.6, 'outside of window')
+})
+
+test('Every viewpoint permits movement including the opening lean over the railing', () => {
+  for (const v of views) {
+    const p = { ...v }
+    move(p, 0, 0.01)
+    assert.ok(Math.abs(p.z - v.z - 0.01) < 1e-5, v.name)
+  }
+})
+test('The people by the railing and drinks case have collision volumes', () => {
+  const byRiver = { x: 11.3, z: 34.2, h: 2.01 }
+  move(byRiver, 0, -3)
+  assert.ok(byRiver.z > 33.1)
+  const inShop = { x: 22.75, z: 31.5, h: 2.025 }
+  move(inShop, 0, 3)
+  assert.ok(inShop.z < 33.2)
+})

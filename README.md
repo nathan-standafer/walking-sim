@@ -1,0 +1,140 @@
+# Dōtonbori after dark
+
+A first-person Three.js walk along roughly 190 metres of Osaka’s Dōtonbori canal. Cross Ebisubashi, follow the lower paths under the bridge, or climb the short stairs to Tonbori Mart beneath the Glico sign.
+
+![The opening view across the canal toward Ebisubashi and the illuminated signs](progress/final-0.jpg)
+
+## Start the walk
+
+If you have the local export, open **`Dotonbori.html`** in a WebGL 2 browser with hardware acceleration enabled. It contains the renderer, photos, textures and models and works offline.
+
+From a fresh checkout, run the following commands in the project directory. The tested environment used Node.js 24 and Chromium. The repository includes the waterfront meshes and lettering, so you can run the walk without installing Blender or Japanese fonts.
+
+```sh
+npm ci
+npm run dev
+```
+
+**Character detail** — The public build uses camera-facing pedestrian artwork for the three visitors around the store. The screenshots show an optional local build with textured human meshes. The [character setup](#prepare-three-people-for-close-views) explains how to enable them. The store, automatic doors, water, reflections and walking routes work in both builds.
+
+Open [the river](http://localhost:5173/) or [the shop entrance](http://localhost:5173/?view=6). To try the store, press **6**, switch on sound with **M** and hold **W**. The doors slide apart, the chime plays, and the river sounds fade as you walk inside. Turn around between the shelves to see the canal through the glass.
+
+| Control | Action |
+| --- | --- |
+| W A S D | Walk and sidestep |
+| Mouse drag | Look around |
+| Double-click, then Esc | Capture or release the mouse |
+| Arrow keys | Walk forward or back and turn |
+| Shift | Walk faster |
+| T | Start or stop the guided walk |
+| M | Toggle ambient sound and footsteps |
+| H | Show controls and viewpoints |
+| F | Toggle fullscreen where supported |
+| 1–5 | Jump to the Glico view, bridge, lanterns, Ferris wheel or riverside shops |
+| 6–9 | Jump to the [entrance](progress/final-5.jpg), [checkout area](progress/final-6.jpg), [drinks aisle](progress/final-7.jpg) or [visitor by the rail](progress/final-8.jpg) |
+| R | Return to the starting view |
+
+On a touchscreen, drag on the left to walk and swipe on the right to look. Tap the question mark for viewpoints. Sound starts off. The guided walk crosses the bridge, visits Ebisu Tower and takes you into the store. Moving or dragging the camera gives you control again.
+
+## How the scene was built
+
+### Match the photographs at walking height
+
+The photos in [picture_assets](picture_assets/) guided the skyline, bridge curvature, sign proportions and lantern spacing. The dimensions are estimates. The scene uses metres, with **Y** up, **Z** along the canal and **X** across it. The camera sits 1.68 metres above the current walking surface. The lower path, upper promenade and bridge deck are at 1.35, 2.01 and 5.71 metres above the water.
+
+Four photographs also supply artwork for the landmark signs. [city.js](src/city.js) specifies each display’s size, position and four source corners in pixels. [builder.js](src/builder.js) maps those corners to a rectangular panel and subdivides angled crops to correct for perspective. That lets each billboard keep its shape while the player moves past it.
+
+To replace a sign, register the image in `builder.js`, find the corresponding `billboard` call in `city.js` and record the source corners clockwise from the top left. Check the lettering head-on, then compare the skyline from viewpoint 1. Keep the original image resolution or update the pixel coordinates.
+
+### Give the waterfront physical depth
+
+[The Blender script](tools/model.py) constructs the curved bridge and metal grille, liferings, paper lanterns and sightseeing boat. It exports named, vertex-colored meshes to `public/models/river.glb`. Three.js reuses repeated objects through instancing and combines static geometry by material to reduce draw calls.
+
+[walk.js](src/walk.js) builds the paths, rails and stairs. [route.js](src/route.js) uses the current floor height to distinguish walking beneath the bridge from crossing it. Movement is split into steps of at most 8 cm, with X and Z checked separately so the player can slide along a railing. When changing the bridge profile, keep the two `edge` functions in the Blender script and route code in sync.
+
+### Reflect the neon and the passing boat
+
+[renderer.js](src/renderer.js) renders the scene from mirrored cameras before drawing the player’s view. The river shader distorts its reflection with moving noise at several scales and a wake tied to the boat’s position. The pavement shader uses the stone texture and a wetness pattern to vary how strongly each patch reflects the signs.
+
+Near the store, the floor reflection moves to the tile height. [store-light.js](src/store-light.js) adds a separate camera reflected across the front glass. Its clipping plane keeps the shop interior out of the reflected street view. The final pass adds contact shading near the shop and combines four scales of bloom. [main.js](src/main.js) adjusts render resolution as frame time changes.
+
+### Build a shop the player can enter
+
+![The cashier, stocked shelves, drinks cases and polished floor of Tonbori Mart](progress/final-6.jpg)
+
+Tonbori Mart is a fictional convenience store. The other shops remain textured façades. The store’s merchandise is scenery.
+
+1. **Open the building.** In [city.js](src/city.js) the block from Z 25 to 36 starts above the shop ceiling and skips the usual storefront panel. [store.js](src/store.js) fills that space with a floor, walls, ceiling, windows, checkout and fixtures.
+2. **Connect the route.** [shop-layout.js](src/shop-layout.js) supplies shelf positions and dimensions to both the geometry and collision checks. The entrance is centred at X 15, Z 30.5. Each glass panel and its frame move together as the player approaches from either side.
+3. **Stock the shelves.** [stock.js](src/stock.js) builds packets, cartons, bottles, cups and wrapped rice balls. It maps label regions from a shared texture onto their surfaces. A seeded random sequence varies spacing, stock levels and angles. The items retain their depth when viewed from the ends of the aisles.
+4. **Add signs and sound.** [store-art.mjs](tools/store-art.mjs) draws the Japanese fascia, price tags, aisle markers and register display into one texture. [audio.js](src/audio.js) synthesizes the entry chime, refrigerator fan, footsteps and outdoor ambience with Web Audio.
+
+To move a shelf, edit its row in `shelves` in `shop-layout.js`. The fields are X, Z, length, depth, facing direction and tray count. A facing direction of zero stocks both sides. Check the nearby hanging signs in `store.js`, walk around the ends and run the route and store tests below.
+
+### Prepare three people for close views
+
+At startup or build time, [the Vite config](vite.config.js) checks for `public/models/visitors.glb`. When it is absent, [life.js](src/life.js) places three figures from the included pedestrian atlas at the same positions. The more distant crowd always uses this atlas.
+
+The optional figures shown below use textured [3DPEOPLE models](https://3dpeople.com/en/free-3dpeople/) prepared in Blender. No Higgsfield generation was used. If you have permission to adapt these assets, the optional Blender command under [Rebuild the art assets](#rebuild-the-art-assets) prepares the file. Restart Vite after adding or removing it.
+
+| Model | Source | In-game behavior |
+| --- | --- | --- |
+| Camilo | Posed OBJ | Waves beside the rail while holding a phone |
+| Juliette | Posed OBJ | Turns and tilts her head toward the drinks |
+| Vivian | Rigged FBX | Looks toward the player and bows near the checkout |
+
+[people.py](tools/people.py) poses Vivian’s arms with the supplied rig, bakes the pose, grounds each mesh at its soles and scales the figures in metres. It limits large color maps to 2K and exports the three named figures together in `public/models/visitors.glb`. The importer separates the transparent corneal shell so the runtime can hide it and preserve the visible iris.
+
+[visitors.js](src/visitors.js) applies small movements around the wrist, neck and spine in the vertex shader. The same motion appears in reflected views. It shades the cashier’s uniform and badge over the original fabric folds and places a contact shadow beneath each shoe using vertices near the floor. The figures stay in place. To reposition them, edit `people` in `shop-layout.js`. If you move the cashier, update the greeting origin in `visitors.js` too.
+
+## Visual review
+
+An independent critic compared the [first render](progress/view-0.jpg), [second pass](progress/second--7.47,3.03,51,.465,.218.jpg) and [current view](progress/final-0.jpg) with [the reference photo](picture_assets/dotonburi.jpg). Adjustments included the camera angle, highlight brightness, reflection sampling, bridge lights and crowd placement. Review from the [bridge](progress/final-1.jpg), [lantern walk](progress/final-2.jpg), [tower](progress/final-3.jpg) and [shop promenade](progress/final-4.jpg) helped catch intersections hidden from the opening angle.
+
+The shop review caught a register stand covering the screen, shelf signs in the wrong places, washed-out clothing and a heavy shadow between the shopper’s shoes. When reviewing changes, inspect the checkout at eye level and from the side, then walk back through the doors to check the moving glass and the view of the river.
+
+## Test and export
+
+Run `npm test` for the stairs, bridge, railings, store fixtures, people and viewpoint checks. The suite also simulates the guided route at 10, 30, 60 and 120 frames per second.
+
+With the dev server on port 5173, run these in a second terminal. Set `CHROME` to your Chromium executable if it is outside `/usr/bin/chromium`.
+
+| Command | What it checks or produces |
+| --- | --- |
+| `npm run smoke` | Desktop, keyboard, tour, sound and emulated touch controls |
+| `node tools/check-store.mjs` | Three pedestrian sprites or the optional mesh triangle counts, door and glass alignment, entry and exit |
+| `VIEWS=t,6,7,8,9 node tools/benchmark.mjs` | Frame times at a 1920 × 1080 viewport along the tour and at the store |
+| `TAG=review W=1440 H=900 npm run capture -- 0 5 6 7 8` | River and store stills in `progress/`. Capture indices start at zero, so index 5 corresponds to key 6 |
+| `npm run film` | Silent river walkthrough in `progress/Dotonbori.mp4` |
+| `npm run film -- --store` | Silent store walkthrough in `progress/Tonbori-Mart.mp4` |
+
+Video capture uses GStreamer with JPEG decoding and x264 encoding. The local videos, temporary captures, `dist/` and standalone HTML are generated outputs. Git retains the source assets and selected review stills.
+
+Use `npm run build` for a web build in `dist/`. For a single offline file, [the standalone packer](tools/standalone.mjs) runs after the build and embeds the JavaScript, CSS, photographs, textures and models. To build and check that file from the project root, run the following in a POSIX shell.
+
+```sh
+npm run standalone
+BASE_URL="file://$PWD/Dotonbori.html" npm run smoke
+BASE_URL="file://$PWD/Dotonbori.html" node tools/check-store.mjs
+```
+
+## Rebuild the art assets
+
+- **Waterfront meshes** — `npm run models` runs Blender in the background and rewrites `public/models/river.glb`. The scripts were tested with Blender 5.2.
+- **Lettering** — `npm run letters` uses Chromium and the host’s Japanese fonts to bake `type.png` and `retail.png`. Install Noto Sans CJK JP before regenerating them.
+- **Image textures** — The built-in image generation tool supplied eight textures, including the storefronts, product labels and posters. [The prompt log](tools/texture-prompts.md) records the filenames and prompts. If you regenerate a sheet, check its cell boundaries against the crop coordinates in the source. The tracked PNGs preserve the working layout.
+- **Optional people** — Check the [3DPEOPLE terms](https://3dpeople.com/en/terms-and-conditions/) and obtain any required permissions before adapting the models. Obtain the three original ZIP packages separately. Place them outside the repository in one directory with `Juliette`, `Camilo` and `Vivian` in the respective filenames, preserving capitalization. Replace the final argument below with that directory.
+
+```sh
+blender -b -noaudio -t 4 --factory-startup --disable-autoexec --python-exit-code 1 --python tools/people.py -- /path/to/archives
+```
+
+Run `npm run standalone` again after changing any source file or asset to refresh the offline copy.
+
+## Credits and sharing
+
+The original photographs in `picture_assets` are unchanged and retain their credits, including the Sean Pavone credit in the metadata of `dotonburi.jpg`. The surrounding blocks, elevations, lighting and shop interior are artistic approximations.
+
+The [MIT license](LICENSE) covers the project code. Photographs, third-party artwork and models retain their respective rights.
+
+**Keep the optional character library and builds containing it private.** Section 4 of the [3DPEOPLE terms](https://3dpeople.com/en/terms-and-conditions/) requires written approval for alterations and for distributing extractable model data. Git ignores `public/models/visitors.glb`, but Vite will copy that file into `dist/` and the standalone HTML when present. Use a clean checkout to build without the optional data.

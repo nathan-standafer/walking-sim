@@ -1,0 +1,109 @@
+import { martFloor, occupied } from './shop-layout.js'
+// Coordinates shared by the architecture, collision checks and camera.
+// The deck and the low path overlap, so height also identifies the current floor.
+export const access = [-100, -72, -31, -15, 15, 42, 63, 75]
+export const planters = [-91, -75, -35, -19, 18, 25, 35, 56, 69]
+export const edge = (x) => 5.5 + 1.35 * Math.max(0, 1 - (x / 11.5) ** 2)
+export const views = [
+  { name: 'Glico lights', x: -7.47, z: 51, h: 1.35, yaw: 0.465, pitch: 0.268 },
+  { name: 'Ebisubashi', x: 0, z: -6.43, h: 5.71, yaw: 0, pitch: -0.106 },
+  { name: 'Lantern walk', x: -8.63, z: -22, h: 1.35, yaw: -0.33, pitch: 0.1 },
+  { name: 'Ebisu Tower', x: 8.33, z: -67, h: 1.35, yaw: -2.18, pitch: 0.48 },
+  { name: 'Riverside shops', x: 11.89, z: 21, h: 2.01, yaw: 2.88, pitch: 0.075 },
+  { name: 'Tonbori Mart', x: 11.07, z: 30.5, h: 2.01, yaw: Math.PI / 2, pitch: 0.045 },
+  { name: 'Inside the shop', x: 15.92, z: 31.72, h: 2.025, yaw: 0.68, pitch: -0.177 },
+  { name: 'Drinks aisle', x: 22.55, z: 31.41, h: 2.025, yaw: 2.936, pitch: -0.225 },
+  { name: 'By the railing', x: 10.81, z: 34.24, h: 2.01, yaw: 0.028, pitch: -0.155 },
+]
+export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
+export const modAngle = (v) => Math.atan2(Math.sin(v), Math.cos(v))
+
+export function floorAt(x, z, h) {
+  const X = Math.abs(x),
+    Z = Math.abs(z)
+  if (h > 4.3 && X < 14.54 && Z < edge(X) - 0.27) return 5.71
+  if (X > 10.8 && X < 12.91 && Z >= 4.9 && Z < 13.1) {
+    return 2.01 + 3.7 * clamp((13 - Z) / 7.49, 0, 1)
+  }
+  if (z > 80 || z < -111) return null
+  if (X >= 7.81 && X < (Z < 5.4 ? 9.38 : 9.9)) return 1.35
+  if (X > 9.86 && X < 11.72 && access.some((a) => Math.abs(a - z) < 1.08)) {
+    return 1.35 + 0.66 * clamp((X - 10.22) / 1.27, 0, 1)
+  }
+  if (x > 10.68 && z > 25 && z < 36 && occupied(x, z)) return null
+  if (x > 13.49) return martFloor(x, z)
+  if (X >= 10.68 && X <= 13.49 && Z >= 13.05) {
+    if (X < 11.63 && access.some((a) => Math.abs(a - z) < 1.52)) return null
+    if (
+      X < 12 &&
+      planters.some((a) => Math.abs(a + 0.65 * Math.sign(x) - z) < 1 && (x > 0 || a < 0 || a > 50))
+    )
+      return null
+    if (x < 0 && Math.abs(z + 52.4) < 10.4 && X < 13.07) return null
+    return 2.01
+  }
+  return null
+}
+export function move(p, dx, dz) {
+  if (!dx && !dz) return
+  if (p.h < 1.4 && Math.abs(p.x) < 7.81) p.x = Math.sign(p.x) * 7.82
+  const stepCount = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.08))
+  for (let n = 0; n < stepCount; n++) {
+    function slide(x, z) {
+      const h = floorAt(x, z, p.h)
+      if (h === null || Math.abs(h - p.h) > 0.14) return
+      p.x = x
+      p.z = z
+      p.h = h
+    }
+    slide(p.x + dx / stepCount, p.z)
+    slide(p.x, p.z + dz / stepCount)
+  }
+}
+
+// Feet follow this route. The look direction is eased independently to linger
+// on signs, the canal and the tower. A manual input always leaves tour mode.
+export const tour = [
+  [-7.47, 51, 0.465, 0.268],
+  [-8.61, 46, 0.67, 0.286],
+  [-8.61, 34, 1.34, 0.35],
+  [-8.61, 23, 1.81, 0.22],
+  [-8.61, 17, 0.54, 0.067],
+  [-8.61, 15, -1.12, -0.13],
+  [-12.32, 15, -1.23, 0.04],
+  [-12.32, 13, 0.02, 0.29],
+  [-12.13, 6, 0.24, 0.18],
+  [-12.06, 3.64, 1.58, 0.03],
+  [-5, 3.74, 2.26, 0.16],
+  [0, 3.81, 2.84, 0.05],
+  [0, -6.27, 0, -0.104],
+  [1.46, -3.45, -0.12, 0.035],
+  [11.89, -3.83, 0.12, -0.26],
+  [11.89, -13, -0.52, -0.23],
+  [12.12, -15, -1.54, -0.12],
+  [8.64, -15, -0.62, 0.1],
+  [8.64, -34, -0.74, 0.23],
+  [8.64, -50, -1.43, 0.42],
+  [8.64, -65, -2.32, 0.36],
+  [8.64, -31, -2.88, 0.072],
+  [8.64, -9, -2.93, -0.05],
+  [8.64, 9, -2.86, 0.01],
+  [8.64, 27, 2.34, 0.28],
+  [8.64, 41, 1.84, 0.36],
+  [8.64, 42, 1.57, 0.18],
+  [12.78, 42, 0.1, 0.05],
+  [12.78, 34, 0.42, 0.028],
+  [12.78, 30.5, 1.57, 0],
+  [16.2, 30.5, 0.87, -0.12],
+  [19.1, 30.5, 1.57, -0.18],
+  [22.7, 30.5, 2.19, -0.13],
+  [22.7, 31.35, 3.47, -0.17],
+  [22.7, 30.5, 4.71, -0.12],
+  [16.15, 30.5, 5.42, -0.17],
+  [12.78, 30.5, 4.4, 0.18],
+  [12.78, 34, 3.18, 0],
+  [12.78, 42, 4.65, -0.18],
+  [8.64, 42, 3.8, 0.18],
+  [8.64, 58, 3.64, 0.14],
+  [8.64, 67, 4.61, 0.025],
+]

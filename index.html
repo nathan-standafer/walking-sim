@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080911" />
+    <title>Dōtonbori · Osaka after dark</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080713'/%3E%3Cellipse cx='16' cy='16' rx='9' ry='12' fill='%23fa533b'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas
+      id="city"
+      aria-label="Dōtonbori night walk. Use WASD to move and drag to look. Press H for controls."
+    ></canvas>
+    <div id="loading">
+      <div lang="ja">道 頓 堀</div>
+      <span>OSAKA &nbsp; / &nbsp; JAPAN</span><i></i>
+    </div>
+    <div id="hud">
+      <div class="place">
+        <span lang="ja">道頓堀</span>
+        <div><b>Dōtonbori</b><small>OSAKA &nbsp; · &nbsp; JAPAN</small></div>
+      </div>
+      <div id="hints">
+        <span class="keys"
+          >W A S D &nbsp; Walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; H &nbsp; Controls</span
+        ><span class="touch">Left thumb to walk &nbsp; · &nbsp; Swipe to look</span>
+      </div>
+      <nav>
+        <button id="tour" title="Guided walk (T)" aria-label="Guided walk" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" /></svg>
+        </button>
+        <button id="sound" title="Sound (M)" aria-label="Ambient sound" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9H7L12 5V19L7 15H3Z" />
+            <path class="muted" d="M16 10L21 15M21 10 16 15" />
+            <path class="on" d="M16 9Q19 12 16 15M19 6Q25 12 19 18" />
+          </svg>
+        </button>
+        <button id="help" title="Controls and viewpoints (H)" aria-label="Controls and viewpoints">
+          <svg viewBox="0 0 24 24">
+            <path d="M8.8 8A3.35 3.35 0 1 1 14 11Q12 12 12 14M12 18V18.3" stroke-width="2.2" />
+          </svg>
+        </button>
+        <button id="full" title="Fullscreen (F)" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M4 15V20H9M20 15V20H15" /></svg>
+        </button>
+      </nav>
+    </div>
+    <div id="stick"><span></span></div>
+    <output id="notice" aria-live="polite"></output>
+    <dialog>
+      <button id="close" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6 18 18 M6 18 18 6" /></svg>
+      </button>
+      <h1>Explore Dōtonbori</h1>
+      <p class="keys">
+        Walk with <kbd>W A S D</kbd>. Drag to look, or double-click to capture the mouse. Press
+        <kbd>Esc</kbd> to release it. The arrow keys walk and turn.
+      </p>
+      <p class="touch">Drag on the left to walk and on the right to look around.</p>
+      <p>Climb the short steps to the shops. Choose Tonbori Mart and walk forward to open the doors.</p>
+      <div id="jumps"></div>
+      <p class="keys">
+        <kbd>T</kbd> Guided walk &nbsp; <kbd>M</kbd> Sound &nbsp; <kbd>F</kbd> Fullscreen<br /><kbd
+          >Shift</kbd
+        >
+        Walk faster &nbsp; <kbd>H</kbd> Controls
+      </p>
+      <button id="resume">Resume walk</button>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

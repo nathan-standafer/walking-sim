@@ -1,0 +1,90 @@
+import { buildStore } from './store.js'
+import { visitors } from './visitors.js'
+import { createRenderer } from './renderer.js'
+import { builder } from './builder.js'
+import { label } from './signage.js'
+import { buildCity } from './city.js'
+import { promenade } from './walk.js'
+import { life } from './life.js'
+import { detail } from './details.js'
+import { player } from './player.js'
+
+async function start() {
+  const canvas = document.querySelector('canvas')
+  const app = createRenderer(canvas)
+  const b = await builder(app)
+  buildCity(b, label)
+  promenade(b, label)
+  const street = life(b)
+  const wheel = detail(b, street, label)
+  const updateVisitors = await visitors(app, street)
+  const shop = buildStore(b)
+  const boat = b.finish()
+  street.finish(boat)
+  const { camera } = app
+  const sim = player(canvas, camera)
+  function draw(t = 0) {
+    wheel(t)
+    updateVisitors(camera, t)
+    shop(camera)
+    boat.position.set(
+      1.34 + 0.53 * Math.sin(t * 0.16),
+      0.016 * Math.cos(t * 1.92),
+      22 - ((t * 1.95 + 144) % 283) + 144
+    )
+    boat.rotation.z = 0.007 * Math.sin(t * 1.63)
+    app.draw(t, boat)
+  }
+  let scale = 1
+  window.addEventListener('resize', () => app.resize(scale))
+  if (new URLSearchParams(location.search).has('capture')) {
+    document.body.className = 'ready gone'
+    document.querySelector('#loading').remove()
+    window.test = {
+      setView(v) {
+        if (Array.isArray(v)) {
+          camera.position.set(...v.slice(0, 3))
+          camera.rotation.set(v[4], -v[3], 0, 'YXZ')
+        } else sim.setView(v, true)
+      },
+      draw,
+      sim,
+      boat,
+    }
+    return
+  }
+  draw()
+  document.body.classList.add('ready')
+  let clock = 0,
+    last = performance.now(),
+    frames = 0,
+    seconds = 0
+  function frame(t) {
+    const elapsed = (t - last) / 1000
+    last = t
+    const dt = Math.min(0.1, Math.max(elapsed, 0))
+    clock += dt
+    sim.update(dt, clock, boat)
+    draw(clock)
+    if (elapsed < 1 && elapsed > 0) {
+      seconds += elapsed
+      frames++
+    }
+    if (frames >= 48 || seconds > 2.2) {
+      const fps = frames / seconds
+      const next = Math.max(0.56, Math.min(1, scale + (fps < 32 ? -0.12 : fps > 56 ? 0.06 : 0)))
+      if (Math.abs(scale - next) > 0.02) {
+        scale = next
+        app.resize(scale)
+      }
+      seconds = frames = 0
+    }
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+}
+start().catch((err) => {
+  console.error(err)
+  document.querySelector('#loading').textContent =
+    'Could not load the night walk. Check WebGL 2 and reload the page.'
+})

@@ -1,0 +1,28 @@
+{
+  "name": "dotonbori-after-dark",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "models": "blender -b -noaudio -t 4 --factory-startup --python-exit-code 1 --python tools/model.py",
+    "capture": "node tools/capture.mjs",
+    "film": "node tools/film.mjs",
+    "test": "node tools/routes.test.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "standalone": "npm run build && node tools/standalone.mjs",
+    "letters": "node tools/letters.mjs",
+    "format": "prettier --write src tools/*.mjs index.html"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "prettier": "^3.10.2",
+    "vite": "7.3.8"
+  }
+}

@@ -1,0 +1,400 @@
+import * as T from 'three'
+
+const vertex = /*glsl*/ `
+ varying vec2 vUv;
+ varying vec3 P, tint;
+ attribute vec3 color;
+ void main(){
+    vec4 pos=vec4(position,1.);
+    #ifdef USE_INSTANCING
+        pos=instanceMatrix*pos;
+    #endif
+    pos=modelMatrix*pos;
+    P=pos.xyz;
+    tint=color;
+    vUv=uv;
+    gl_Position=projectionMatrix*viewMatrix*pos;
+ }`
+
+const preamble = /*glsl*/ `
+ varying vec2 vUv;
+ varying vec3 P,tint;
+ uniform sampler2D tex,grain;
+ uniform float time,clip;
+ uniform vec2 boat;
+ vec3 mist(vec3 col,float d){
+    float f=1.-exp(-max(0.,d-12.)*.004);
+    return mix(col,vec3(.115,.122,.217)+vec3(.061,.035,.036)*exp(-abs(P.y)*.09),f);
+ }
+ float noise(vec2 u){return texture2D(grain,u/256.).r;}
+ vec3 spill(vec3 p){
+    vec3 c=vec3(.78,.74,.89);
+    c+=vec3(-.24,.08,.46)*(1.-smoothstep(1.,23.,abs(p.z-25.)));
+    c+=vec3(.38,.08,-.08)*(1.-smoothstep(1.,32.,abs(p.z+44.)));
+    c+=vec3(.16,-.05,.08)*sin(p.z*.6);
+    c*=mix(vec3(.86,.98,1.15),vec3(1.14,.95,.85),smoothstep(8.,15.,abs(p.x)));
+    c*=.84+.16*sin(p.z*.94+p.x*.62);
+    return c;
+ }
+`
+const solid = /*glsl*/ `
+ void main(){
+    if(P.y<clip)discard;
+    float distanceToEye=distance(cameraPosition,P);
+    vec3 c=tint;
+    #ifdef SURFACE
+        vec3 normal=normalize(cross(dFdx(P),dFdy(P)));
+        vec3 view=normalize(cameraPosition-P);
+        vec3 r=reflect(-view,normal);
+        float light=.69+.24*normal.y+.12*normal.x+.06*normal.z;
+        c*=spill(P)*light;
+        float n=noise(vec2(P.z*2.,P.y*72.+P.x*35.));
+        if(abs(P.x)<7.72 && abs(P.x)>7.48 && P.y>2.39 && P.y<2.56){
+           n=noise(vec2(P.z*3.5,P.x*380.+P.y*461.));
+           c+=vec3(.29,.29,.36)*pow(max(0.,1.-abs(r.y-.56)),5.);
+        }
+        c*=.9+n*.2;
+        #ifdef STEEL
+            vec3 glint=vec3(.92,.76,.84)+.4*sin(r.x*12.+P.z*.68+vec3(0,1,3));
+            c+=glint*(.37*pow(max(0.,1.-abs(r.y-.46)),12.)+.41*pow(max(0.,1.-abs(r.y-.05)),35.)+.11*abs(r.y))*(.66+n*.34);
+        #endif
+        #ifdef GLASS
+          c=vec3(.076,.088,.141)+.07*vec3(.86,.91,1.)*sin(r.y*22.+r.z*3.);
+          c+=vec3(.4,.16,.08)*pow(max(0.,1.-abs(r.y+.42)),9.);
+          c+=vec3(.12,.19,.39)*smoothstep(.12,.98,sin(13.*r.z))*max(0.,-r.y);
+        #endif
+        #ifdef MODEL
+            c=pow(tint, vec3(.45455))*spill(P)*(.91+normal.y*.13+normal.z*.06);
+            if(tint.r>.92&&tint.g>.38)c=mix(c,pow(tint, vec3(.44))*1.14,.8);
+            #ifdef PAPER
+              float glow=1.-abs(normal.y)*.35;
+              float rib=.95+.05*sin(P.y*333.)*(1.-smoothstep(.001,.016,fwidth(P.y)));
+              c*=rib*glow*(.97+.055*sin(P.z*1.7));
+            #endif
+            if(abs(P.z)<7.1&&P.y>4.22) {
+               c*=vec3(1.15,1.36,1.38)+.33*cos(P.x*1.5);
+               c+=vec3(.13,.17,.26)*exp(-abs(P.y-5.44)*2.);
+            }
+            if(abs(P.x-boat.x)<2.05&&P.y<2.6){
+               c=pow(tint,vec3(.5))*vec3(.83,.76,.73)*(.84+.21*normal.y+.15*normal.z);
+               c+=vec3(.043,.037,.088)*sin(P.z*2.76);
+               c*=smoothstep(-.28,.52,P.y);
+            }
+        #endif
+    #endif
+    #ifdef MAPPED
+       vec4 sampleColor=texture2D(tex,vUv);
+       if(sampleColor.a<.45) discard;
+       c*=sampleColor.rgb;
+       if(abs(P.x)>14.93&&P.y<5.75){
+          float sep=abs(fract(P.z/9.+.5)-.5);
+          c*=.64+.44*smoothstep(0.,.116,sep);
+       }
+       #ifdef LED
+         float lines=sin(vUv.y*4600.)*.046*(1.-smoothstep(.00012,.0006,fwidth(vUv.y)));
+         c*=1.+lines;
+         float band=sin(P.y*.96+time*2.1);
+         c*=1.+.045*band+.028*cos(P.z*2.6+time*.9);
+         if(P.y>8.&&P.z>24.9&&P.z<36.&&P.x>14.&&P.x<14.65)
+            c+=vec3(.05,.084,.11)*pow(max(0.,band),9.);
+       #endif
+    #endif
+    gl_FragColor=vec4(mist(c,distanceToEye),1.);
+ }`
+
+// Both reflective surfaces sample renders from mirrored virtual eyes. Their
+// projection is wider to provide off-screen samples for the displaced rays.
+const mirror = /*glsl*/ `
+ uniform mat4 projector;
+ uniform sampler2D reflection;
+ vec2 project(){
+    vec4 p=projector*vec4(P,1.);
+    return p.xy/p.w*.5+.5;
+ }
+`
+const ground = /*glsl*/ `
+ void main(){
+   vec2 uv=P.xz/3.4;
+   vec3 tiles=texture2D(tex,uv).rgb;
+   float wall=abs(abs(P.x)-10.35);
+   if(P.y>5.){
+      float grid=smoothstep(.015,.024,abs(fract(P.x*.5+.5)-.5));
+      vec3 tile=tiles*vec3(.63,.58,.77)*(.67+.33*grid);
+      tile+=spill(P)*.13*max(.5,abs(P.z)/5.);
+      gl_FragColor=vec4(tile,1.);
+      return;
+   }
+   float d=distance(cameraPosition,P);
+   float puddles=smoothstep(.28,.75,.56*noise(uv*3.3)+.34*noise(uv*14.)+.1*noise(uv*83.));
+   float scatter=noise(uv*107.);
+   vec3 c=tiles*spill(P)*(.84-.24*puddles);
+   vec2 lamp=vec2(wall,mod(P.z+1.5,3.)-1.5);
+   float lamps=exp(-length(lamp*vec2(1.45,3.7)))*1.75*(1.-smoothstep(10.37,10.45,abs(P.x)));
+   if(abs(P.x)>10.35) c*=.79+.21*cos(P.z*1.5);
+   c+=tiles*lamps*vec3(1.91,1.32,.86);
+   c*=.42+.58*smoothstep(0.,.3,wall);
+   c*=.55+.45*smoothstep(0.,.9,abs(abs(P.x)-14.72));
+   c+=tiles*vec3(1.02,1.13,1.18)*exp(-.37*max(0.,15.-P.x))*(1.-smoothstep(4.2,6.5,abs(P.z-30.5)));
+   c*=1.-.44*exp(-length(vec2(abs(P.x)-7.58,mod(P.z+1.,2.)-1.))*5.);
+   vec2 r=project()+vec2(scatter-.5,noise(uv*150.)-.5)*vec2(.018,.058)*(1.15-puddles*.77);
+   vec3 shine=texture2D(reflection,r).rgb;
+   c+=shine*(.13+.62*puddles)*(.43+.57*smoothstep(0.,5.,d));
+   c*=.48+.52*smoothstep(3.,9.,abs(P.z));
+   gl_FragColor=vec4(mist(c,d),1.);
+ }`
+const river = /*glsl*/ `
+ void main(){
+    vec2 uv=project();
+    vec2 q=P.xz;
+    float d=distance(P,cameraPosition);
+    float t=time;
+    vec2 a=vec2(q.x+.07*q.y,q.y+.09*q.x);
+    float wind=noise(a*vec2(.77,1.7)+vec2(.1,.73)*t);
+    float n=noise(a*vec2(1.6,6.8)-vec2(.34,2.1)*t+wind*.86);
+    float f=noise(q*vec2(3.4,19.)+vec2(-.4,3.5)*t+n*.91);
+    float k=noise((q.yx+vec2(.05,.09)*t)*vec2(34.,11.)+vec2(f,n)*.6);
+    float lateral=abs(q.x-boat.x), aft=q.y-boat.y;
+    float wake=exp(-.95*abs(lateral-1.87-.19*aft))*smoothstep(-6.,.4,aft)*exp(-max(aft,0.)*.063);
+    float dy=(wind-.5)*.037+(n-.5)*.071+(f-.5)*.053+(k-.5)*.032;
+    dy+=wake*.11*sin(12.*lateral-3.*aft+t*2.+n);
+    float dx=((f-.5)*.027+(wind-.5)*.015+(k-.5)*.011);
+    vec2 distortion=vec2(dx,dy)*(.5+smoothstep(0.,12.,d)*.6)*(1.-.54*smoothstep(23.,74.,d));
+    vec2 coord=uv+distortion;
+    float boatDist=length(vec2(lateral,abs(aft)*.43));
+    coord.y+=.068*smoothstep(.0,2.8,7.5-abs(P.x))*smoothstep(2.5,6.,boatDist);
+    vec3 c=texture2D(reflection,coord).rgb;
+    vec3 soft=texture2D(reflection,coord+vec2(.002,.014)).rgb+texture2D(reflection,coord-vec2(.002,.014)).rgb;
+    c=.66*c+.17*soft;
+    c+=.135*(texture2D(reflection,coord+vec2(0.,.052)).rgb+texture2D(reflection,coord-vec2(0.,.052)).rgb);
+    c=c*vec3(.88,.93,1.02)+vec3(.004,.018,.026);
+    c*=.97+(f-.5)*.32;
+    c+=wake*(.05+.61*smoothstep(.58,.82,k))*vec3(.55,.74,.89);
+    c*=.54+.46*smoothstep(0.,.87,7.49-abs(P.x));
+    gl_FragColor=vec4(c,1.);
+ }`
+const sky = /*glsl*/ `
+ void main(){
+    vec3 dir=normalize(P-cameraPosition);
+    float haze=pow(1.-clamp(abs(dir.y),0.,1.),4.);
+    float n=noise(dir.xz*7.+dir.y*5.)*.7+noise(dir.xz*31.+dir.y*32.)*.3;
+    gl_FragColor=vec4(vec3(.009,.009,.041)+vec3(.105,.076,.163)*haze*(n+.5)+vec3(.017,.014,.049)*n,1.);
+ }`
+const screenVertex = `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`
+const downsample = `
+ varying vec2 v;
+ uniform sampler2D src;
+ uniform vec2 stepSize;
+ uniform float first;
+ void main(){
+    vec3 s=vec3(0.);
+    for(int i=-1;i<=1;i++){
+       for(int j=-1;j<=1;j++){
+          vec3 c=texture2D(src,v+vec2(float(i),float(j))*stepSize).rgb;
+          float peak=max(c.r,max(c.g,c.b));
+          s+=c*mix(1.,smoothstep(.71,1.,peak),first);
+       }
+    }
+    gl_FragColor=vec4(s/9.,1.);
+ }`
+const grade = `
+ varying vec2 v;
+ uniform sampler2D src,nearBlur,midBlur,farBlur,halo,depth;
+ uniform vec2 tanHalf;
+ uniform float shop;
+ vec3 positionAt(vec2 uv){
+   float z=texture2D(depth,uv).x;
+   float d=(.045*415.)/(415.-z*(415.-.045));
+   return vec3((uv*2.-1.)*tanHalf,-1.)*d;
+ }
+ // Short-range contact shading on shelves, trim and people.
+ float ambient(vec2 uv){
+   vec3 p=positionAt(uv);
+   vec3 dx=dFdx(p),dy=dFdy(p);
+   if(p.z < -14.||abs(dx.z)+abs(dy.z)>.065)return 1.;
+   vec3 n=normalize(cross(dx,dy));
+   float obscured=0.;
+   float angle=6.283*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))));
+   vec2 dir=vec2(cos(angle),sin(angle));
+   for(int i=0;i<16;i++){
+     float t=(float(i)+.45)/16.;
+     vec2 offset=dir*(.018+.196*t*t)/(-2.*p.z*tanHalf);
+     vec3 delta=positionAt(uv+offset)-p;
+     float d=length(delta);
+     obscured+=max(0.,(dot(n,delta)-.0025)/max(.002,d)-.048)*(1.-smoothstep(.06,.32,d));
+     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+   }
+   return 1.-min(.42,obscured*.078)*shop;
+ }
+ void main(){
+    vec2 offset=(v-.5)*.00094;
+    vec3 c=texture2D(src,v).rgb;
+    c.r=mix(c.r,texture2D(src,v+offset).r,.56);
+    c.b=mix(c.b,texture2D(src,v-offset).b,.56);
+    vec3 bloom=texture2D(nearBlur,v).rgb*.135+texture2D(midBlur,v).rgb*.24+texture2D(farBlur,v).rgb*.28+texture2D(halo,v).rgb*.34;
+    if(shop>.001)c*=ambient(v);
+    c+=bloom*(.95-c*.88);
+    c=mix(vec3(dot(c,vec3(.26,.64,.10))),c,1.12);
+    c=(c-.37)*1.072+.37;
+    c*=1.-.23*pow(length(v-.5),1.6);
+    c+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5)*.019;
+    gl_FragColor=vec4(c,1.);
+ }`
+const target = (depthBuffer = true) => new T.WebGLRenderTarget(1, 1, { depthBuffer })
+const U = (value) => ({ value })
+export function createRenderer(canvas) {
+  const renderer = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance' })
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(65, 1, 0.045, 415)
+  const waterRT = target(),
+    floorRT = target(),
+    colorRT = target(),
+    blur = [0, 1, 2, 3].map(() => target(false))
+  colorRT.samples = 4
+  colorRT.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType)
+  floorRT.texture.generateMipmaps = true
+  floorRT.texture.minFilter = T.LinearMipmapLinearFilter
+  const grain = new T.DataTexture(
+    Uint8Array.from({ length: 256 * 256 }, () => Math.random() * 256),
+    256,
+    256,
+    T.RedFormat
+  )
+  grain.wrapS = grain.wrapT = T.RepeatWrapping
+  grain.magFilter = grain.minFilter = T.LinearFilter
+  grain.needsUpdate = true
+  const shared = { grain: U(grain), time: U(0), clip: U(-100), boat: U(new T.Vector2()) }
+  function surface(code, defs = {}, uniforms = {}) {
+    return new T.ShaderMaterial({
+      side: T.DoubleSide,
+      vertexShader: vertex,
+      fragmentShader: preamble + code,
+      uniforms: { ...shared, ...uniforms },
+      defines: defs,
+    })
+  }
+  const material = (kind, map) =>
+    surface(
+      solid,
+      map
+        ? { MAPPED: 1, ...(kind === 'sign' ? { LED: 1 } : {}) }
+        : kind === 'flat'
+          ? {}
+          : {
+              SURFACE: 1,
+              ...(kind === 'steel'
+                ? { STEEL: 1 }
+                : kind === 'model'
+                  ? { MODEL: 1 }
+                  : kind === 'paper'
+                    ? { MODEL: 1, PAPER: 1 }
+                    : kind === 'glass'
+                      ? { GLASS: 1 }
+                      : {}),
+            },
+      { tex: U(map) }
+    )
+  const skies = new T.Mesh(new T.SphereGeometry(340, 32, 16), surface(sky))
+  scene.add(skies)
+  const mirrorCam = new T.PerspectiveCamera()
+  function reflective(shader, rt) {
+    return surface(
+      mirror + shader,
+      {},
+      { reflection: U(rt.texture), projector: U(new T.Matrix4()), tex: U(null) }
+    )
+  }
+  const water = new T.Mesh(new T.PlaneGeometry(15, 500).rotateX(-Math.PI / 2), reflective(river, waterRT))
+  const paving = reflective(ground, floorRT)
+  scene.add(water)
+  const post = new T.Mesh(new T.PlaneGeometry(2, 2))
+  post.frustumCulled = false
+  const filter = (shader, uniforms) =>
+    new T.ShaderMaterial({ vertexShader: screenVertex, fragmentShader: shader, uniforms })
+  const down = filter(downsample, { src: U(null), stepSize: U(new T.Vector2()), first: U(0) })
+  const finish = filter(grade, {
+    src: U(colorRT.texture),
+    nearBlur: U(blur[0].texture),
+    midBlur: U(blur[1].texture),
+    farBlur: U(blur[2].texture),
+    halo: U(blur[3].texture),
+    depth: U(colorRT.depthTexture),
+    tanHalf: U(new T.Vector2()),
+    shop: U(0),
+  })
+  const resize = (scale = 1) => {
+    let w = innerWidth,
+      h = innerHeight
+    camera.aspect = w / h
+    camera.fov = camera.aspect < 1 ? 78 : 65
+    camera.updateProjectionMatrix()
+    const factor = Math.min(devicePixelRatio, Math.sqrt(2800000 / (w * h))) * scale
+    w = Math.round(w * factor)
+    h = Math.round(h * factor)
+    renderer.setSize(w, h, false)
+    colorRT.setSize(w, h)
+    waterRT.setSize(Math.ceil(w * 0.78), Math.ceil(h * 0.78))
+    floorRT.setSize(Math.ceil(w * 0.46), Math.ceil(h * 0.46))
+    blur.forEach((b, i) => b.setSize(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1))))
+  }
+  function reflected(height, rt, mat, cut) {
+    mirrorCam.copy(camera)
+    mirrorCam.position.y = height * 2 - camera.position.y
+    mirrorCam.rotation.set(-camera.rotation.x, camera.rotation.y, -camera.rotation.z, 'YXZ')
+    mirrorCam.zoom = 0.78
+    mirrorCam.updateProjectionMatrix()
+    mirrorCam.updateMatrixWorld()
+    mat.uniforms.projector.value.multiplyMatrices(mirrorCam.projectionMatrix, mirrorCam.matrixWorldInverse)
+    shared.clip.value = cut
+    renderer.setRenderTarget(rt)
+    renderer.render(scene, mirrorCam)
+  }
+  let previous = '',
+    reflectedAt = -10
+  function draw(t, boat) {
+    shared.time.value = t
+    shared.boat.value.set(boat.position.x, boat.position.z)
+    skies.position.copy(camera.position)
+    camera.updateMatrixWorld()
+    const key = camera.matrixWorld.elements.join(',') + colorRT.width + ':' + colorRT.height
+    water.visible = paving.visible = false
+    if (previous !== key || t - reflectedAt > 0.066) {
+      if (app.shopTile) app.shopTile.visible = false
+      reflected(0, waterRT, water.material, 0)
+      const inside = camera.position.x > 13.2 && Math.abs(camera.position.z - 30.5) < 6
+      reflected(inside ? 2.025 : 1.35, floorRT, paving, inside ? 2.04 : 1.37)
+      if (app.shopTile) app.shopTile.visible = true
+      previous = key
+      reflectedAt = t
+    }
+    shared.clip.value = -100
+    water.visible = paving.visible = true
+    app.mirrorGlass?.(t)
+    renderer.setRenderTarget(colorRT)
+    renderer.render(scene, camera)
+    post.material = down
+    let src = colorRT
+    for (const b of blur) {
+      down.uniforms.src.value = src.texture
+      down.uniforms.first.value = src === colorRT ? 1 : 0
+      down.uniforms.stepSize.value.set(0.92 / src.width, 0.92 / src.height)
+      renderer.setRenderTarget(b)
+      renderer.render(post, camera)
+      src = b
+    }
+    renderer.setRenderTarget(null)
+    const tanHalf = Math.tan((camera.fov * Math.PI) / 360)
+    finish.uniforms.tanHalf.value.set(camera.aspect * tanHalf, tanHalf)
+    finish.uniforms.shop.value =
+      1 -
+      T.MathUtils.smoothstep(
+        Math.hypot(Math.max(0, 15 - camera.position.x), Math.max(0, Math.abs(camera.position.z - 30.5) - 5)),
+        3,
+        7
+      )
+    post.material = finish
+    renderer.render(post, camera)
+  }
+  resize()
+  const app = { scene, camera, draw, material, paving, resize, renderer, shared }
+  return app
+}

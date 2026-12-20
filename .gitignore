@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.blend1
+.DS_Store
+
+# Optional licensed character data, including the three source packages.
+/public/models/visitors.glb
+/*Camilo*.zip
+/*Juliette*.zip
+/*Vivian*.zip
+
+# Local exports. Keep the comparison and viewpoint stills used by the README.
+/Dotonbori.html
+/progress/*
+!/progress/final-[0-8].jpg
+!/progress/view-0.jpg
+!/progress/second--7.47,3.03,51,.465,.218.jpg
