@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { floorAt } from '../src/route.js'
-import { streetCrowd, updateStreet, cruiseCrowd, circuit } from '../src/crowd-paths.js'
+import { streetCrowd, arcadeCrowd, updateStreet, cruiseCrowd, circuit } from '../src/crowd-paths.js'
 import { pose } from '../src/crowd-motion.js'
 import { readFileSync } from 'node:fs'
 
@@ -18,6 +18,21 @@ test('The paths stay on the bridge and both embankments for a full circuit', () 
       const h = floorAt(a.x, a.z, a.y)
       assert.ok(h !== null && Math.abs(h - a.y) < 0.03, JSON.stringify([a.x, a.y, a.z, h]))
       assert.ok(Number.isFinite(a.yaw))
+    }
+  }
+})
+test('Arcade walkers stay on the upper streets through a full circuit', () => {
+  const visitors = []
+  arcadeCrowd(
+    (a) => visitors.push({ ...a, stride: 1.28, scale: 1 }),
+    () => 0.5
+  )
+  assert.equal(visitors.length, 60)
+  for (let t = 0; t < 72; t += 0.25) {
+    updateStreet(visitors, t, { x: 24, y: 7.44, z: 1.1 })
+    for (const a of visitors) {
+      assert.ok(Number.isFinite(a.yaw))
+      assert.ok(Math.abs(floorAt(a.x, a.z, a.y) - a.y) < 0.02, JSON.stringify([a.x, a.y, a.z]))
     }
   }
 })

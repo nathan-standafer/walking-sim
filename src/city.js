@@ -1,3 +1,4 @@
+import { parcel, buildUpper, roofSign, serviceWalk } from './architecture.js'
 import { rect, random, pick } from './builder.js'
 const PI = Math.PI
 export function buildCity(b, label) {
@@ -17,6 +18,7 @@ export function buildCity(b, label) {
       box(X - 0.026 * s, y + a * (h / 2 + 0.07), z, 0.12, 0.095, w + 0.27, 0x62627c, 'steel')
       box(X - 0.026 * s, y, z + a * (w / 2 + 0.07), 0.12, h + 0.2, 0.11, 0x666890, 'steel')
     }
+    if (w > 4 && key !== 'market') serviceWalk(b, s, x, z, y - h * 0.5, w)
   }
   function blade(s, z, y, h, i, depth = 15) {
     let w = h * pick([0.145, 0.174, 0.212, 0.32]),
@@ -33,87 +35,49 @@ export function buildCity(b, label) {
       let start = i * 9,
         z = start + 4.5
       if (s === 1 && i >= 0 && i < 6) continue
-      let x = 15 + random() * 0.98,
-        h = 14 + random() * 17
+      // Preserve the shop, sign and garden sequence across architectural edits.
+      random()
+      const h = 14 + random() * 17
       let id = pick([0, 1, 2, 3, 4, 5])
       if (s === 1 && i === -2 && id === 5) id = 3
-      const end = h + 5.68
-      box((x + 6.04) * s, (5.61 + end) / 2, z, 12, end - 5.61, 8.93, 0x323043)
-      panel(
-        s * x,
-        5.68 + h / 2,
-        z,
-        8.86,
-        h,
-        (-s * PI) / 2,
-        'blocks',
-        rect(256 * id + 3, 3, 250, 1018),
-        [1.02, 0.97, 1.1]
-      )
-      // Windowed returns, roof machinery and utility lines
-      for (const face of [-1, 1]) {
-        panel(
-          (x + 6) * s,
-          end / 2 + 1,
-          z + face * 4.482,
-          11.9,
-          end - 2,
-          face === 1 ? 0 : PI,
-          'blocks',
-          rect(pick([1, 3, 4]) * 256 + 3, 3, 250, 1018),
-          [0.62, 0.58, 0.77]
-        )
-        pole(
-          [s * (x - 0.12), 2, z + face * 4.26],
-          [s * (x - 0.12), end + 0.17, z + face * 4.26],
-          0.071,
-          0x766c71
-        )
-      }
-      box((x + 3) * s, end + 0.24, z, 6.5, 0.49, 9, 0x423a4c)
-      box((x + 3) * s, end + 1, z + 1, 3, 2.7, 3.8, 0x272334)
+      const lot = parcel(s, i, h, id)
+      const { front: x, end } = lot
+      buildUpper(b, lot, [pick([1, 3, 4]), pick([1, 3, 4])])
       if (i % 3 === 0) {
-        pole([s * (x + 1), end, z], [s * (x + 1), end + 4, z], 0.041, 0x888996)
-        box(s * (x + 1), end + 4, z, 0.12, 0.13, 0.12, 0xff172e, 'flat')
+        pole([s * (x + 2), end, lot.z], [s * (x + 2), end + 4, lot.z], 0.041, 0x888996)
+        box(s * (x + 2), end + 4, lot.z, 0.12, 0.13, 0.12, 0xff172e, 'flat')
       }
-      for (let j = 0; j < 3; j++) {
-        let p = 7 + random() * (h - 4),
-          q = z + pick([-1, 1]) * 2.21
-        box((x - 0.24) * s, p, q, 0.49, 0.67, 1.13, 0x817978)
-        for (let n = 0; n < 6; n++)
-          box((x - 0.504) * s, p - 0.22 + 0.085 * n, q, 0.037, 0.033, 0.83, 0x282437)
-      }
+      for (let j = 0; j < 6; j++) random()
       shop(s, z, 8.94, pick([0, 1, 2, 3, 4, 5, 6, 7]))
       if (random() < 0.41)
         blade(
           s,
-          z - 3.28,
+          lot.z - lot.width * 0.37,
           9 + random() * 10,
           3.1 + random() * 6.3,
           pick([0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 19, 20, 21, 22, 23]),
-          x
+          Math.min(x, 14.79)
         )
       if (random() < 0.28 || i === -2) {
         const idx = pick([3, 4, 5, 7, 9, 11, 14, 19])
-        billboard(s, z + 2.8, 1.97, 12.8, 11, 'type', label(idx), 1.08, x - 0.68)
+        if (!lot.wheel)
+          billboard(
+            s,
+            lot.z + lot.width * 0.299,
+            1.75,
+            12.8,
+            11,
+            'type',
+            label(idx),
+            1.08,
+            Math.min(x - 1.04, 14.08)
+          )
       }
       if (random() < 0.35) {
-        let Y = end + 2.7
-        box(s * (x + 1), Y, z, 1, 4, 8.2, 0x171a28)
-        for (const a of [-1, 1]) pole([x * s, end, z + a * 3], [(x + 1) * s, Y, z + a * 3], 0.07, 0x4b4658)
-        panel(
-          (x + 0.46) * s,
-          Y,
-          z,
-          7.88,
-          3.69,
-          (-s * PI) / 2,
-          'type',
-          label(pick([26, 27, 30, 31])),
-          [1.05, 1.15, 1.24]
-        )
+        const pickId = pick([26, 27, 30, 31])
+        if (!lot.wheel) roofSign(b, lot, label, pickId)
       }
-      box(s * (x + 18), 14, z, 15, 27 + random() * 18, 12, 0x171526)
+      box(s * (x + 18), 14, lot.z, 15, 27 + random() * 18, lot.width, 0x171526)
     }
   }
   // The landmark block, from the bridge eastwards. UVs are in the original
@@ -129,14 +93,23 @@ export function buildCity(b, label) {
     let w = end - start,
       z = start + w * 0.5
     const bottom = 5.56
-    box(22, (bottom + h) / 2, z, 13.76, h - bottom, w - 0.06, 0x26273a)
+    const cut = start === 0 ? 4.35 : 0
+    box(22, (bottom + h) / 2, z + cut * 0.5, 13.76, h - bottom, w - cut - 0.06, 0x26273a)
     panel(22, 1 + h / 2, end, 13.7, h - 2, 0, 'blocks', rect(1027, 20, 250, 1000), [0.69, 0.74, 0.95])
     shop(1, z, w, pick([2, 3, 4, 5]))
     for (let j = 0; j < 3; j++) {
-      box(18 + random() * 7, h + 0.71, z + random() * 3, 1.6, 1.62, 1.9, 0x2b243a)
+      box(
+        18 + random() * 7,
+        h + 0.71,
+        z + cut * 0.5 + random() * (cut ? 0 : 3),
+        1.6,
+        1.62,
+        cut ? 1.31 : 1.9,
+        0x2b243a
+      )
     }
   }
-  billboard(1, 3, 5.79, 14.24, 17, 'blocks', rect(1283, 6, 246, 1011), 1.13)
+  billboard(1, 5.16, 1.45, 14.24, 16.46, 'type', label(4), 1.08)
   billboard(1, 12, 11.86, 10.36, 9.05, 'ebisu', [629, 192, 817, 204, 817, 458, 628, 456], 1.07, 13.33)
   billboard(1, 12, 11.91, 21.33, 12.66, 'east', [758, 321, 891, 336, 896, 552, 757, 545], 1.04, 13.33)
   box(19.23, 21.33, 12, 11.7, 12.7, 11.84, 0xba8041)

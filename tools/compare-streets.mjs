@@ -1,0 +1,124 @@
+// Compare two sets of in-engine captures. Nothing is fetched by the viewer.
+// Use the same viewport aspect ratio, animation time and sequence on both runs.
+import { readFile, writeFile } from 'node:fs/promises'
+const river = 'https://commons.wikimedia.org/wiki/File:Dotonburi_River_Namba_Japan_by_Don_Ramey_Logan.jpg'
+const walk = 'https://commons.wikimedia.org/wiki/File:Dotonburi_River_Walk_Namba_Japan_by_Don_Ramey_Logan.jpg'
+const storefronts = 'https://commons.wikimedia.org/wiki/File:Dotonbori_at_night.JPG'
+const bridge =
+  'https://commons.wikimedia.org/wiki/File:View_of_Shinsaibashi-suji_Shopping_Street_from_Ebisubashi_Bridge.jpg'
+const rows = [
+  [
+    '-8.41,3.03,-59,1.27,.31',
+    'Upper floors',
+    'Look above the lanterns',
+    'The new bays have their own depth and floor spacing. Compare the arched windows on the left, the open rooftop sign frames and the steel staircase on the right.',
+    walk,
+    'River Walk, Don Ramey Logan',
+  ],
+  [
+    '0,7.39,-6.29,0,-.25',
+    'Canal',
+    'Follow the railings towards the wheel',
+    'The straight edges now widen into lookouts. You can see the timber beams and piles at the waterline, with different roof heights beyond the far bridge.',
+    river,
+    'Dōtonbori River, Don Ramey Logan',
+  ],
+  [
+    '-9.42,3.03,-16,-.18,-.14',
+    'Boardwalk',
+    'Walk beside the water',
+    'Compare the new deck boards, angled rails and slatted planter seats with the stone path one level above.',
+    walk,
+    'River Walk, Don Ramey Logan',
+  ],
+  [
+    '19',
+    'Shopfronts',
+    'Along the upper path',
+    'Look for the drain along the counters, menu stands, tactile paving, lattice lamps and seating by the steps.',
+    storefronts,
+    'Dōtonbori at night',
+  ],
+  [
+    '18',
+    'Bridge',
+    'Continue straight across Ebisubashi',
+    'The building at the end of the bridge now frames a walkable shopping street. This view faces south. The reference shows the north side, which has its own gate and curved roof.',
+    bridge,
+    'Shinsaibashi-suji from the bridge',
+  ],
+  [
+    '0',
+    'Landmarks',
+    'Back towards Glico',
+    'The landmarks keep their original places. Look under the advertising panels for maintenance walkways, then down to the waterline for the changes to the piers.',
+    river,
+    'Dōtonbori River, Don Ramey Logan',
+  ],
+]
+if (process.argv.includes('--views')) {
+  console.log(rows.map(([view]) => view).join(' '))
+  process.exit(0)
+}
+const images = await Promise.all(
+  rows.map(async ([view, ...meta]) => {
+    const image = async (prefix) =>
+      'data:image/jpeg;base64,' + (await readFile('progress/' + prefix + '-' + view + '.jpg', 'base64'))
+    return [...meta, await image('original'), await image('paired')]
+  })
+)
+const html = `<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dōtonbori · Street comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090d15;color:#f8f4e9;font-family:system-ui,sans-serif}
+main{max-width:min(1370px,148vh);width:94vw;margin:20px auto 36px}header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:14px}h1{font-size:clamp(20px,3vw,32px);margin:0;font-weight:540;letter-spacing:-.04em}
+small{font-size:13px;color:#a2bbcc}nav{margin-bottom:16px;gap:6px}button{font:inherit;font-size:14px;border:1px solid #42475a;background:#171e2b;color:#edf2ff;padding:7px 14px;border-radius:20px;cursor:pointer}
+button[aria-pressed=true]{background:#ffd597;color:#1c1720;border-color:#ffc374}button:hover{border-color:#ffd597}button:focus-visible,input:focus-visible{outline:3px solid #ffd597}
+figure{position:relative;aspect-ratio:900/553;margin:0;background:#12131b;--p:50%}img{position:absolute;width:100%;height:100%;display:block}
+#old{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+i{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:white;box-shadow:0 0 6px #0009;pointer-events:none}
+i:after{content:"↔";display:grid;place-items:center;position:absolute;top:50%;width:38px;height:38px;transform:translate(-50%,-50%);background:white;color:#15141c;font:24px system-ui;border-radius:50%;box-shadow:0 3px 10px #0007}
+b{position:absolute;top:12px;left:12px;font:600 12px system-ui;letter-spacing:.06em;background:#070b12d9;border-radius:5px;padding:6px 9px}#right{right:12px;left:auto}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+figure:focus-within{outline:2px solid #ffd597}
+.row{justify-content:space-between;margin-top:15px}h2{margin:0;font-size:19px;font-weight:550}
+p{margin:6px 0;color:#b3c0d6;font-size:15px;line-height:1.55;max-width:87ch}a{color:#ffd597;font-size:14px;text-underline-offset:4px}
+@media(max-width:650px){button{font-size:12px;padding:6px 10px}i:after{width:29px;height:29px;font-size:18px}b{font-size:10px;padding:4px}nav{margin:12px 0}}
+</style>
+<main><header><h1>Dōtonbori after dark</h1><small>Drag the divider or use the arrow keys to compare the two renders.</small></header>
+<nav aria-label="Camera views"></nav><figure><img id="now" alt="Updated simulation"><img id="old" alt="Previous simulation"><b id="left">BEFORE</b><b id="right">AFTER</b><i></i>
+<input type="range" min="0" max="100" value="50" aria-label="Percentage of previous render visible"></figure>
+<section aria-live="polite"><div class="row"><h2></h2><a target="_blank" rel="noopener"></a></div><p></p></section></main>
+<script>
+const shots=${JSON.stringify(images)}
+const $=s=>document.querySelector(s)
+const slider=$('input')
+function slide(){
+  $('figure').style.setProperty('--p',slider.value+'%')
+  $('#left').hidden=slider.value<21
+  $('#right').hidden=slider.value>79
+}
+slider.oninput=slide
+function choose(i){
+  const [name,title,desc,href,credit,before,after]=shots[i]
+  $('#now').src=after
+  $('#old').src=before
+  $('h2').textContent=title
+  $('p').textContent=desc
+  $('a').textContent='Reference photo · '+credit+' ↗'
+  $('a').href=href
+  document.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+  slider.value=50
+  slide()
+}
+shots.forEach(([name],i)=>{
+  const button=document.createElement('button')
+  button.textContent=name
+  button.onclick=()=>choose(i)
+  $('nav').append(button)
+})
+choose(0)
+</script></html>`
+await writeFile('progress/Compare.html', html)

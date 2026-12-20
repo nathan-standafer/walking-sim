@@ -91,13 +91,38 @@ function garden(b, street, x, z) {
   const { panel, box } = b
   const h = 3.15 + random() * 0.96
   street.shade(x, 2.024, z, 2.3, 3.44)
-  box(x, 2.31, z, 1.04, 0.58, 1.39, 0x3d373a)
-  box(x, 2.6, z, 1.108, 0.081, 1.47, 0x74686b)
-  box(x, 2.65, z, 0.99, 0.05, 1.31, 0x282220)
+  // Recessed seat on the street side stays inside the planter footprint.
+  const s = Math.sign(x)
+  const center = x - 0.152 * s
+  const stone = Math.floor(Math.abs(z)) % 3 === 1
+  const rim = stone ? 0xa79185 : 0x875031
+  box(center, 2.305, z, 0.781, 0.574, 1.39, 0x352c32)
+  for (let j = 0; j < 5; j++)
+    box(center, 2.115 + j * 0.109, z, 0.82, 0.092, 1.418, rim, stone ? 'masonry' : 'solid')
+  box(center, 2.61, z, 0.881, 0.067, 1.472, 0xb28969)
+  box(center, 2.643, z, 0.755, 0.043, 1.285, 0x27221d)
+  for (const f of [-1, 1]) {
+    box(x + 0.461 * s, 2.19, z + 0.536 * f, 0.197, 0.367, 0.092, 0x453943, 'steel')
+    box(x + 0.47 * s, 2.38, z + 0.536 * f, 0.55, 0.073, 0.087, 0x5c4e49, 'steel')
+  }
+  for (let j = 0; j < 5; j++) box(x + s * (0.312 + j * 0.086), 2.438, z, 0.078, 0.064, 1.476, 0xba7145)
+  box(x + s * 0.614, 2.388, z, 0.047, 0.021, 1.02, [1.08, 0.68, 0.361], 'flat')
+  for (let j = 0; j < 25; j++) {
+    const u = Math.sin(j * 37.19) * 0.25,
+      v = Math.cos(j * 12.71) * 0.553
+    b.pole(
+      [center + u, 2.65, z + v],
+      [center + u * 1.56, 2.77 + 0.113 * Math.sin(j * 3), z + v * 1.2],
+      0.088,
+      j % 2 ? 0x327238 : 0x628735,
+      'solid',
+      5
+    )
+  }
   const id = Math.floor(random() * 3)
   for (let i = 0; i < 3; i++) {
     panel(
-      x,
+      center,
       2.6 + h * 0.57,
       z,
       h * 0.66,
@@ -134,14 +159,6 @@ export function detail(b, street, label) {
         model('Lantern', x, y - 0.27, Z, 1.09)
         street.glow(x - s * 0.18, y - 0.27, Z, 1.46, 0x99552a)
       }
-    }
-    // Additional lights, vents, river markers, bridge joint plates
-    for (let z = -105; z < 81; z += 6) {
-      const X = s * 7.52
-      box(X, 1.19, z, 0.24, 0.26, 0.12, 0x635058, 'steel')
-      pole([X - s * 0.17, 0.35, z], [X - s * 0.17, 1.17, z], 0.114, 0x28252b, 'solid')
-      box(X - s * 0.16, 0.95, z, 0.24, 0.04, 0.23, 0x74533e)
-      box(X - s * 0.16, 1.24, z, 0.29, 0.037, 0.23, 0xaf9487, 'steel')
     }
     // Keep posts at party walls, clear of the serving windows.
     for (const z of [-90, -72, -54, -36, -18, 18, 36, 54, 72]) {
@@ -209,39 +226,54 @@ export function detail(b, street, label) {
       box(i * 1.8, 5.63, z - s * 3.62, 0.21, 0.145, 0.11, 0xffbd85, 'flat')
     }
     for (const f of [-1, 1]) {
-      const x = f * (f > 0 ? 5.1 : 6.63)
-      const back = (Math.abs(z) + 39) * s
-      box(x, 14.8, back, 9.08, 29.6, 8.71, 0x2f3349)
+      // Keep the canal open beyond the last bridge. Stagger distant
+      // façades on each bank to avoid a pair of towers blocking the axis.
+      const w = f === s ? 8.19 : 6.56
+      const x = f * (w * 0.5 + 3.18 + (f === s ? 0 : 1.72))
+      const back = z + s * (f === s ? 36 : 54)
+      const front = back - s * 4.43
+      const floors = f === s ? 6 : 10,
+        h = floors * 3.41
+      const angle = s > 0 ? Math.PI : 0
+      box(x, h * 0.5, back, w, h, 8.71, 0x2f3349)
       panel(
         x,
-        14.8,
-        back - s * 4.43,
-        9,
-        29.5,
-        s > 0 ? Math.PI : 0,
+        h * 0.5,
+        front,
+        w - 0.16,
+        h - 0.09,
+        angle,
         'blocks',
         rect((f > 0 ? 2 : 3) * 256 + 3, 0, 250, 1024),
         [0.75, 0.74, 0.94]
       )
+      box(x + 0.84, h + 1.13, back, w * 0.63, 2.39, 5.36, 0x433e52)
+      for (let j = 1; j <= floors; j++) {
+        const y = j * 3.41
+        box(x, y, front, w + 0.09, 0.16, 0.68, 0x70667a, 'steel')
+        if (f === s) box(x, y - 0.12, front - s * 0.37, w - 0.07, 0.062, 0.085, [0.53, 0.74, 1.23], 'flat')
+      }
+      const sx = x - f * w * 0.318
+      box(sx, 11.65, front - s * 0.45, 2.46, 10.37, 0.74, 0x3c344b)
       panel(
-        x,
-        12.7,
-        (Math.abs(z) + 34) * s,
-        2.95,
+        sx,
+        11.65,
+        front - s * 0.85,
+        2.32,
         10.1,
-        s > 0 ? Math.PI : 0,
+        angle,
         'type',
         label(f === 1 ? 3 : 19),
         [1.21, 1.12, 1.08]
       )
       for (let j = 0; j < 4; j++) {
-        let y = 19 + j * 2.1 + f * 1.38
+        const y = h - 1.5 - j * 3.41
         for (let k = 0; k < 6; k++) {
-          const tone = pick([0x75bbff, 0xfea34c, 0x65deff, 0xff80ad])
+          const tone = pick([0xffc787, 0xb2c6fd, 0x9894c2, 0xfdaf93])
           if ((k + j + f) % 4 !== 0)
-            box(x - 3 + k * 1.2, y, (Math.abs(z) + 34) * s, 0.96, 0.7, 0.04, tone, 'flat')
+            box(x + (k - 2.5) * w * 0.132, y, front - s * 0.066, w * 0.092, 0.997, 0.04, tone, 'flat')
         }
-        street.glow(x, y, (Math.abs(z) + 33) * s, 6.77, 0x284cb2)
+        street.glow(x, y, front - s * 0.67, 6.77, 0x284cb2)
       }
     }
   }

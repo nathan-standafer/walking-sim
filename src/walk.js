@@ -1,3 +1,4 @@
+import { boardwalk, streetFurniture } from './waterfront.js'
 import { access, edge } from './route.js'
 export function promenade(b, label) {
   const { box, pole, quad, panel, model } = b
@@ -17,7 +18,7 @@ export function promenade(b, label) {
   }
   for (const s of [-1, 1]) {
     panel(0, 4.91, 6.88 * s, 4.29, 0.83, s > 0 ? 0 : Math.PI, 'type', label(24))
-    box(9 * s, 0.42, 0, 3, 1.84, 300, 0x393446)
+    box(9.432 * s, 0.354, 0, 1.868, 1.98, 300, 0x23202c)
 
     const strip = (a, b, y) =>
       quad(
@@ -30,7 +31,8 @@ export function promenade(b, label) {
         0xffffff,
         'ground'
       )
-    strip(7.5, 10.36, 1.35)
+    boardwalk(b, s)
+    streetFurniture(b, s)
     strip(11.5, 15.72, 2.01)
     box(13.98 * s, 1, 0, 4.96, 2, 300, 0x393040)
     let last = -150
@@ -76,33 +78,6 @@ export function promenade(b, label) {
       }
       last = a + 1.4
     }
-    quad(
-      [
-        [7.47 * s, 1.23, -150],
-        [7.47 * s, 1.23, 150],
-        [7.47 * s, 0, 150],
-        [7.47 * s, 0, -150],
-      ],
-      0x615859,
-      'stone',
-      [0, 0, 90, 0, 90, 0.45, 0, 0.45]
-    )
-    box(7.49 * s, 1.22, 0, 0.17, 0.2, 300, 0x978d86)
-    box(7.44 * s, 0.83, 0, 0.14, 0.15, 300, 0x574341)
-    for (let z = -136; z <= 136; z += 2) {
-      let X = s * 7.59
-      box(X, 1.86, z, 0.125, 1.05, 0.105, 0x524957, 'steel')
-      box(X, 1.411, z, 0.19, 0.122, 0.19, 0x453d44)
-      box(X, 2.34, z, 0.155, 0.21, 0.15, 0x493d48, 'steel')
-      if (z % 20 === 6 || z % 20 === -12) model('Lifering', s * 7.43, 1.89, z, 1, s === 1 ? 0 : Math.PI)
-      if (Math.abs(z) > 14 && !access.some((a) => Math.abs(z - a) < 1.5))
-        box(s * 10.37, 2.45, z, 0.078, 0.92, 0.08, 0x6b626b, 'steel')
-    }
-    for (const y of [1.52, 1.73, 1.945, 2.16]) {
-      pole([7.59 * s, y, -136], [7.59 * s, y, 136], 0.014, 0x8e8897, 'steel', 5)
-    }
-    box(s * 7.59, 2.428, 0, 0.167, 0.087, 270, 0xaa6956)
-    pole([7.59 * s, 2.465, -135], [7.59 * s, 2.465, 135], 0.074, 0xb36947, 'solid', 12)
     for (let z = -132; z <= 132; z += 3) {
       if (access.some((a) => Math.abs(z - a) < 1.55)) continue
       box(10.189 * s, 1.609, z, 0.103, 0.231, 0.33, 0x65514c, 'steel')
@@ -195,6 +170,18 @@ export function promenade(b, label) {
     }
   }
   for (const z of [-117, 85]) {
+    // Street lights and crossheads silhouette the two farther crossings.
+    const face = z - Math.sign(z) * 3.46
+    for (const x of [-12, -6, 6, 12]) {
+      pole([x, 5.66, face], [x, 9.62, face], 0.074, 0x615969)
+      for (const f of [-1, 1]) {
+        const tip = x + 0.53 * f
+        pole([x, 9.24, face], [tip, 9.56, face], 0.039, 0x91817b)
+        box(tip, 9.61, face, 0.285, 0.494, 0.268, z < 0 ? [1.3, 0.94, 0.58] : [0.93, 1.02, 1.37], 'flat')
+        for (const y of [9.37, 9.88]) box(tip, y, face, 0.368, 0.072, 0.345, 0x4a4251, 'steel')
+      }
+      box(x, 6.35, face, 0.36, 1.199, 0.35, 0x5d5665)
+    }
     box(0, 4.91, z, 31, 1.69, 7.1, 0x827384)
     box(0, 4.14, z, 31, 0.061, 7.22, 0x62adff, 'flat')
     for (let i = -15; i <= 15; i += 0.35)

@@ -1,4 +1,4 @@
-import { edge, clamp } from './route.js'
+import { edge, clamp, quay } from './route.js'
 
 // Traversed by arc length, including the ends, so turns are continuous and
 // the stride rate can use actual metres travelled instead of elapsed frames.
@@ -122,7 +122,7 @@ export function streetCrowd(add, random) {
       lane(2.01, circuit(-109, -65, -12.67, 0.452), 6, 1.12, 2)
       lane(2.01, circuit(-40, -15.2, -12.67, 0.452), 4, 1.05, 3)
     }
-    for (const z of [-95, -84, -83.14, -29, -28.02, 20, 21.12, 47, 47.96, 53.6, 60, 60.91, 72.05]) {
+    for (const z of [-95, -84, -83.14, -28.49, -27.52, 20, 21.12, 47, 47.96, 53.6, 60, 60.91, 72.05]) {
       watch(
         side * (10.95 + 0.31 * random()),
         2.01,
@@ -131,8 +131,12 @@ export function streetCrowd(add, random) {
         z === 20 || z === 21.12
       )
     }
-    for (const z of [-60.72, -59.8, -25, 31, 31.98, 51.5, 52.39])
-      watch(side * 9.794, 1.35, z, (-side * pi) / 2)
+    for (const z of side === 1
+      ? [-68.68, -67.76, -25, 31, 31.98, 44.4, 45.29]
+      : [-60.72, -59.8, -25, 37.68, 38.61, 51.5, 52.39]) {
+      const front = quay(side, z)
+      watch(side * (front < 7.5 ? front + 0.61 : 9.794), 1.35, z, (-side * pi) / 2)
+    }
   }
 }
 
@@ -219,6 +223,39 @@ export function cruiseCrowd(add) {
         z: -3.1 + row * 0.93,
         yaw: pi - side * (photo ? 0.41 : 0.117),
         look: side,
+      })
+    }
+  }
+}
+
+// The streets at the ends of the bridge have their own foot traffic.
+export function arcadeCrowd(add, random) {
+  for (const s of [-1, 1]) {
+    const track = circuit(s === 1 ? 15.8 : -47.55, s === 1 ? 47.55 : -15.8, 0, 1.15, true)
+    for (let i = 0; i < 21; i++) {
+      add({
+        arcade: true,
+        track,
+        speed: 1.21,
+        offset: ((i + 0.49 * random()) * track.length) / 21,
+        name: walkNames[(i * 5 + 3 + s) % walkNames.length],
+        y: 5.72,
+        action: 'walk',
+        pulse: random() * 2 * pi,
+        drift: 0.47,
+        lateral: 0,
+      })
+    }
+    for (let n = 0; n < 9; n++) {
+      const dir = n % 2 ? 1 : -1
+      add({
+        arcade: true,
+        x: s * (17.98 + n * 3.81),
+        y: 5.72,
+        z: dir * 2.974,
+        yaw: (dir < 0 ? pi : 0) + 0.49 * Math.sin(n * 1.6),
+        name: locals[(n * 3 + 3 + s) % locals.length],
+        action: 'browse',
       })
     }
   }

@@ -280,7 +280,7 @@ export function buildRiverShops(b, units, occupants) {
       tile
     )
     box(0, 3.585, depth / 2, width, 0.142, depth + 0.12, retail ? 0xf0f2f3 : 0x64432e, wood)
-    box(0, 3.64, 0.32, width, 0.15, 2.45, black)
+    box(0, 3.621, 0.32, width, 0.118, 2.45, black)
     box(0, 1.79, depth, width, 3.58, 0.106, walnut, wood)
     for (const q of [-1, 1]) {
       box(q * (W - 0.066), 1.805, depth / 2, 0.135, 3.61, depth + 0.09, retail ? 0xc6bfb5 : 0x9c6646, wood)
@@ -344,7 +344,17 @@ export function buildRiverShops(b, units, occupants) {
       )
     }
     const awning = stall || id === 0 || id === 4 || id === 7
-    const overhang = awning ? 0.863 : 0.402
+    const canopy =
+      Math.abs(z) > 11 &&
+      Math.abs(z) < 113 &&
+      ((id === 5 && variation !== 2) ||
+        (stall && variation === 1) ||
+        id === 7 ||
+        ((id === 4 || id === 0 || id === 8) && variation !== 0))
+    if (canopy) shopCanopy(b, unit, variation)
+    if (!retail && !arcade && Math.abs(z) > 17 && Math.abs(z) < 105 && variation !== 1)
+      menuStand(b, unit, mirror)
+    const overhang = !canopy && awning ? 0.863 : 0.402
     box(0, 2.598, -overhang / 2, width, 0.103, overhang, beam, wood)
     box(0, 2.54, -overhang + 0.081, width - 0.24, 0.018, 0.042, retail ? cool : gold, lit)
     for (let i = -1; i <= 1; i++) {
@@ -991,4 +1001,68 @@ export function buildRiverShops(b, units, occupants) {
       mesh.geometry.setDrawRange(0, d > 35 ? mesh.userData.shop.simpleCount : Infinity)
     }
   }
+}
+
+// Project a fabric awning from the fascia. The folded hem and cantilever
+// braces are visible from the lower deck, especially along the row of shops.
+function shopCanopy(b, { side: s, z, width, id }, variation) {
+  const { box, pole, quad } = b
+  const striped = id === 5 || id === 8
+  const dye = id === 7 ? 0x29294d : id === 8 ? 0x195462 : id === 0 ? 0x4a313c : 0xb32521
+  const span = width - (striped ? 0.24 : 1.69)
+  const count = Math.ceil(span / 0.38) * 2 + 1
+  const depth = 1.35 + variation * 0.154
+  const lip = 4.39 - 0.062 * variation
+  const pt = (d, y, u) => [s * (15 - d), y, z + s * u]
+  const bar = (a, b, r = 0.031) => pole(pt(...a), pt(...b), r, 0x726055, 'steel', 5)
+  const a = span / 2
+  for (let j = 0; j < count; j++) {
+    const u = span * (j / count - 0.5),
+      v = u + span / count
+    const color = striped && j % 2 ? 0xf7dbb1 : dye
+    quad([pt(0.237, 4.669, u), pt(0.237, 4.669, v), pt(depth, lip, v), pt(depth, lip, u)], color)
+    const hem = lip - (striped ? 0.132 : 0.189)
+    quad([pt(depth, lip, u), pt(depth, lip, v), pt(depth, hem, v), pt(depth, hem, u)], color)
+    if (striped) {
+      quad(
+        [
+          pt(depth, hem, u),
+          pt(depth, hem, v),
+          pt(depth, hem - 0.055, v - 0.042),
+          pt(depth, hem - 0.055, u + 0.042),
+        ],
+        color
+      )
+    } else if (j % 3 === 0) bar([0.26, 4.68, u], [depth, lip + 0.01, u], 0.009)
+  }
+  if (!striped) box(...pt(depth, lip - 0.16, 0), 0.014, 0.018, span, 0xf1c798)
+  box(...pt(depth - 0.028, lip - 0.022, 0), 0.066, 0.061, span + 0.11, 0x67666a, 'steel')
+  box(...pt(depth - 0.133, lip - 0.028, 0), 0.042, 0.037, span - 0.17, [1.24, 0.85, 0.479], 'flat')
+  for (const u of [-a + 0.048, 0, a - 0.048]) {
+    bar([0.237, 4.614, u], [depth, lip - 0.035, u])
+    bar([0.206, 4.079, u], [depth - 0.08, lip - 0.054, u])
+  }
+}
+
+function menuStand(b, { side: s, z, width, id }, dir) {
+  const { box, pole, panel } = b
+  const mid = z + s * dir * (width / 2 - 0.884)
+  // Use the existing venue menus on both sides for approaching walkers.
+  for (const f of [-1, 1]) {
+    const at = (x, y) => [x * s, y, mid + f * (0.249 - 0.216 * (y - 2.02))]
+    for (const x of [13.808, 14.423]) pole(at(x, 2.016), at(x, 3.152), 0.037, 0x865335, 'solid', 6)
+    box(14.117 * s, 2.717, mid + f * 0.118, 0.622, 0.872, 0.096, 0x4f2b1a)
+    panel(
+      14.117 * s,
+      2.715,
+      mid + f * 0.169,
+      0.553,
+      0.827,
+      f > 0 ? 0 : pi,
+      'venues',
+      [256 * id + 3, 1027, 256 * id + 253, 1027, 256 * id + 253, 1405, 256 * id + 3, 1405],
+      [1.1, 1.03, 0.95]
+    )
+  }
+  box(14.117 * s, 3.165, mid, 0.692, 0.052, 0.362, 0xa5724e)
 }

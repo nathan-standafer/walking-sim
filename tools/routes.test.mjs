@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { access, move, tour, views } from '../src/route.js'
+import { access, move, tour, views, landings, quay, arcadeLimit } from '../src/route.js'
 
 test('Every short staircase connects both levels in both directions', () => {
   for (const s of [-1, 1])
@@ -33,7 +33,7 @@ test('Walk under the bridge or climb and come down on the opposite bank', () => 
 })
 test('Railings and ends stop the player even at a large time step', () => {
   for (const s of [-1, 1]) {
-    const p = { x: s * 8.5, z: 20, h: 1.35 }
+    const p = { x: s * 8.5, z: 30, h: 1.35 }
     move(p, -s * 18, 0)
     assert.ok(p.x * s > 7.8)
     move(p, s * 18, 0)
@@ -124,4 +124,41 @@ test('The people by the railing and drinks case have collision volumes', () => {
   const inShop = { x: 22.75, z: 31.5, h: 2.025 }
   move(inShop, 0, 3)
   assert.ok(inShop.z < 33.2)
+})
+
+test('Both arcade approaches connect to the bridge above the restaurant lanes', () => {
+  for (const s of [-1, 1]) {
+    const p = { x: 0, z: 0, h: 5.71 }
+    move(p, s * 60, 0)
+    assert.equal(p.h, 5.71)
+    assert.ok(p.x * s > arcadeLimit - 0.081 && p.x * s <= arcadeLimit)
+    move(p, 0, 10 * s)
+    assert.ok(p.z * s > 2.97 && p.z * s < 3.06)
+    move(p, -p.x, 0)
+    assert.ok(Math.abs(p.x) < 0.01)
+    assert.equal(p.h, 5.71)
+  }
+})
+test('Lookout rails follow the decking on both shoulders and across every landing', () => {
+  for (const s of [-1, 1])
+    for (const [z, half, depth] of landings[s]) {
+      for (const f of [-1, 1]) {
+        for (const [along, out] of [
+          [0, depth],
+          [half, depth],
+          [half + 1, depth * 0.5],
+          [half + 2, 0],
+        ]) {
+          const p = { x: s * 8.67, z: z + f * along, h: 1.35 }
+          move(p, -s * 13, 0)
+          assert.ok(Math.abs(quay(s, p.z) - (7.5 - out)) < 1e-6)
+          assert.ok(s * p.x >= 7.81 - out && s * p.x < 7.891 - out)
+          move(p, 0, f * 1.5)
+          assert.ok(s * p.x >= quay(s, p.z) + 0.31)
+          move(p, 8.65 * s - p.x, 0)
+          assert.equal(p.h, 1.35)
+          assert.ok(Math.abs(p.x * s - 8.65) < 0.001)
+        }
+      }
+    }
 })

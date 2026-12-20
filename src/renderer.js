@@ -49,11 +49,22 @@ const solid = /*glsl*/ `
         float light=.69+.24*normal.y+.12*normal.x+.06*normal.z;
         c*=spill(P)*light;
         float n=noise(vec2(P.z*2.,P.y*72.+P.x*35.));
-        if(abs(P.x)<7.72 && abs(P.x)>7.48 && P.y>2.39 && P.y<2.56){
+        if(abs(P.x)<7.72 && abs(P.x)>6.15 && P.y>2.39 && P.y<2.56){
            n=noise(vec2(P.z*3.5,P.x*380.+P.y*461.));
            c+=vec3(.29,.29,.36)*pow(max(0.,1.-abs(r.y-.56)),5.);
         }
         c*=.9+n*.2;
+        #ifdef MASONRY
+          // Small ceramic tiles, grout and rain streaks on the canal fronts.
+          vec2 wall=vec2(P.x+P.z,P.y);
+          vec2 joint=abs(fract(wall*vec2(5.,9.))-.5);
+          vec2 aa=max(fwidth(wall)*vec2(5.,9.),vec2(.002));
+          vec2 seam=smoothstep(vec2(.466)-aa,vec2(.488)+aa,joint);
+          float streak=noise(vec2(wall.x*19.,P.y*.5));
+          c*=.88+.25*streak-.18*max(seam.x,seam.y);
+          c*=vec3(.71,.68,.74)+vec3(.31,.15,.034)*exp(-.24*abs(P.y-5.4));
+          c+=vec3(.086,.042,.016)*pow(max(0.,cos(P.z*1.46)),7.);
+        #endif
         #ifdef STEEL
             vec3 glint=vec3(.92,.76,.84)+.4*sin(r.x*12.+P.z*.68+vec3(0,1,3));
             c+=glint*(.37*pow(max(0.,1.-abs(r.y-.46)),12.)+.41*pow(max(0.,1.-abs(r.y-.05)),35.)+.11*abs(r.y))*(.66+n*.34);
@@ -90,6 +101,12 @@ const solid = /*glsl*/ `
           float sep=abs(fract(P.z/9.+.5)-.5);
           c*=.64+.44*smoothstep(0.,.116,sep);
        }
+       #ifdef WINDOWS
+         float fresnel=pow(1.-abs(normalize(cameraPosition-P).x),3.);
+         float neon=pow(.5+.5*sin(P.z*1.78+P.y*.06+cameraPosition.z*.19),11.);
+         c+=vec3(.067,.105,.2)*(fresnel+.48*neon);
+         c*=.91+.093*noise(P.zy*61.);
+       #endif
        #ifdef LED
          float lines=sin(vUv.y*4600.)*.046*(1.-smoothstep(.00012,.0006,fwidth(vUv.y)));
          c*=1.+lines;
@@ -121,12 +138,46 @@ const ground = /*glsl*/ `
       float grid=smoothstep(.015,.024,abs(fract(P.x*.5+.5)-.5));
       vec3 tile=tiles*vec3(.63,.58,.77)*(.67+.33*grid);
       tile+=spill(P)*.13*max(.5,abs(P.z)/5.);
+      if(abs(P.x)>14.04){
+        vec2 p=P.xz*vec2(3.5,5.);
+        p.x+=.5*mod(floor(p.y),2.);
+        vec2 line=abs(fract(p)-.5);
+        float border=1.-smoothstep(.42,.51,max(line.x,line.y));
+        float lane=step(2.3,abs(P.z))-.89*step(2.51,abs(P.z));
+        tile=tiles*vec3(.93,.78,.71)*(.81+.22*border+.21*lane);
+        tile*=vec3(.76,.78,.87)+vec3(.35,.24,.09)*smoothstep(1.3,3.7,abs(P.z));
+        tile+=vec3(.2,.145,.07)*exp(-pow(abs(abs(P.z)-2.83)*2.,2.))*(.61+.39*sin(P.x*2.52));
+      }
+      float sheen=smoothstep(8.5,13.,abs(cameraPosition.x))*smoothstep(6.9,7.31,cameraPosition.y);
+      if(sheen>0.){
+        vec2 ripple=vec2(noise(uv*87.),noise(uv*116.))-.5;
+        vec3 lights=texture2D(reflection,project()+ripple*vec2(.014,.048),1.9).rgb;
+        float gloss=.06+.15*noise(uv*5.8);
+        tile+=lights*sheen*gloss*smoothstep(.8,6.,distance(P,cameraPosition));
+      }
       gl_FragColor=vec4(tile,1.);
       return;
    }
    float d=distance(cameraPosition,P);
    float puddles=smoothstep(.28,.75,.56*noise(uv*3.3)+.34*noise(uv*14.)+.1*noise(uv*83.));
    float scatter=noise(uv*107.);
+   // Wet cross-grained deck planks below the stone promenade. Fade the
+   // bolt heads and hairline gaps before they shimmer at grazing angles.
+   if(P.y<1.4){
+     float row=P.z*5.;
+     float footprint=max(.001,fwidth(row));
+     float fade=1.-smoothstep(.09,.6,footprint);
+     float board=noise(vec2(floor(row)*5.,5.));
+     float along=abs(P.x);
+     float wood=noise(vec2(along*2.,P.z*154.+board*71.));
+     float seam=1.-smoothstep(.006,.024+footprint,abs(fract(row)-.5));
+     vec2 offset=vec2((fract(along*1.25)-.5)*.8,(abs(fract(row-.5)-.5)-.053)*.2);
+     float bolt=1.-smoothstep(.005,.011+footprint*.08,length(offset));
+     vec3 plank=vec3(.426,.325,.265)*(.67+.34*board+.25*wood);
+     tiles=plank*(.85+.37*scatter)*(1.-(.61*seam+.56*bolt)*fade);
+     puddles*=1.-.69*fade*seam;
+     scatter+=.14*(wood-.5);
+   }
    vec3 c=tiles*spill(P)*(.84-.24*puddles);
    vec2 lamp=vec2(wall,mod(P.z+1.5,3.)-1.5);
    float lamps=exp(-length(lamp*vec2(1.45,3.7)))*1.75*(1.-smoothstep(10.37,10.45,abs(P.x)));
@@ -140,7 +191,8 @@ const ground = /*glsl*/ `
    c*=1.-.44*exp(-length(vec2(abs(P.x)-7.58,mod(P.z+1.,2.)-1.))*5.);
    vec2 r=project()+vec2(scatter-.5,noise(uv*150.)-.5)*vec2(.018,.058)*(1.15-puddles*.77);
    vec3 shine=texture2D(reflection,r).rgb;
-   c+=shine*(.13+.62*puddles)*(.43+.57*smoothstep(0.,5.,d));
+   float street=smoothstep(7.9,8.5,abs(cameraPosition.x))*smoothstep(6.5,6.9,cameraPosition.y);
+   c+=shine*(1.-street)*(.13+.62*puddles)*(.43+.57*smoothstep(0.,5.,d));
    c*=.48+.52*smoothstep(3.,9.,abs(P.z));
    gl_FragColor=vec4(mist(c,d),1.);
  }`
@@ -278,11 +330,12 @@ export function createRenderer(canvas) {
     surface(
       solid,
       map
-        ? { MAPPED: 1, ...(kind === 'sign' ? { LED: 1 } : {}) }
+        ? { MAPPED: 1, ...(kind === 'sign' ? { LED: 1 } : kind === 'windows' ? { WINDOWS: 1 } : {}) }
         : kind === 'flat'
           ? {}
           : {
               SURFACE: 1,
+              ...(kind === 'masonry' ? { MASONRY: 1 } : {}),
               ...(kind === 'steel'
                 ? { STEEL: 1 }
                 : kind === 'model'
@@ -363,7 +416,9 @@ export function createRenderer(canvas) {
       if (app.shopTile) app.shopTile.visible = false
       reflected(0, waterRT, water.material, 0)
       const inside = camera.position.x > 13.2 && Math.abs(camera.position.z - 30.5) < 6
-      reflected(inside ? 2.025 : 1.35, floorRT, paving, inside ? 2.04 : 1.37)
+      const shopping = camera.position.y > 6.9 && Math.abs(camera.position.x) > 8.5
+      const height = shopping ? 5.72 : inside ? 2.025 : 1.35
+      reflected(height, floorRT, paving, height + 0.019)
       if (app.shopTile) app.shopTile.visible = true
       previous = key
       reflectedAt = t

@@ -32,7 +32,7 @@ try {
     let passengers = 0
     const rooms = new Set()
     for (const a of actors) if (a.room !== undefined) rooms.add(a.room)
-    for (const view of [18, 19, 20, 9, 10, 11, 12, 14, 15, 16, 17, 6, 0, 2, 3]) {
+    for (const view of [18, 19, 20, 9, 10, 11, 12, 14, 15, 16, 17, 6, 0, 2, 3, 21, 22, 23]) {
       setView(view)
       for (const t of [0, 0.41, 1.2]) {
         draw(t)
@@ -71,7 +71,8 @@ try {
       batches: batches.length,
       rooms: rooms.size,
       passengers,
-      street: actors.filter((a) => !a.aboard && !a.mart && a.room === undefined).length,
+      arcade: actors.filter((a) => a.arcade).length,
+      street: actors.filter((a) => !a.arcade && !a.aboard && !a.mart && a.room === undefined).length,
       actions: Object.fromEntries(
         Object.entries(Object.groupBy(actors, (a) => a.action)).map(([key, v]) => [key, v.length])
       ),
@@ -84,6 +85,7 @@ try {
   assert.equal(stats.rooms, 61)
   assert.equal(stats.passengers, 24)
   assert.equal(stats.street, 171)
+  assert.equal(stats.arcade, 60)
   assert.equal(stats.actions.dine, 205)
   assert.equal(stats.actions.cook, 99)
   assert.deepEqual(stats.animated, Object.keys(stats.actions).sort())

@@ -1,8 +1,8 @@
 # Dōtonbori after dark
 
-A first-person Three.js walk along roughly 190 metres of Osaka’s Dōtonbori canal. Cross Ebisubashi, browse the restaurant windows on both banks, or step inside Tonbori Mart beneath the Glico sign.
+A first-person Three.js walk along roughly 190 metres of Osaka’s Dōtonbori canal. Walk onto the river decks, cross Ebisubashi to the covered shopping streets, or step inside Tonbori Mart beneath the Glico sign.
 
-![The opening view across the canal toward Ebisubashi and the illuminated signs](progress/final-0.jpg)
+![The opening view across the canal toward Ebisubashi and the illuminated signs](progress/updated-0.jpg)
 
 ## Start the walk
 
@@ -15,7 +15,9 @@ npm ci
 npm run dev
 ```
 
-**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 532 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
+**Explore the architecture** — Press **H** for [Canal façades](http://localhost:5173/?view=24). Stand by the railing and move sideways to see the recesses around the arched windows and fire stairs. The [Shinsaibashi-suji](http://localhost:5173/?view=22) and [Ebisubashi-suji](http://localhost:5173/?view=23) views face away from the river. Hold **W** to walk under either gate. Each approach extends about 35 metres beyond the bridge. The street continues as scenery past the walk limit. The side shops have window displays and remain closed to entry.
+
+**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 592 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
 
 Open [the river](http://localhost:5173/) or [the shop entrance](http://localhost:5173/?view=6). To try the store, press **6**, switch on sound with **M** and hold **W**. The doors slide apart, the chime plays, and the river sounds fade as you walk inside. Turn around between the shelves to see the canal through the glass.
 
@@ -55,9 +57,26 @@ To replace a sign, register the image in `builder.js`, find the corresponding `b
 
 [walk.js](src/walk.js) builds the paths, rails and stairs. [route.js](src/route.js) uses the current floor height to distinguish walking beneath the bridge from crossing it. Movement is split into steps of at most 8 cm, with X and Z checked separately so the player can slide along a railing. When changing the bridge profile, keep the two `edge` functions in the Blender script and route code in sync.
 
+### Compare the streets with reference photographs
+
+![Recessed windows, open steel stairs and sign frames across the canal](progress/updated-23.jpg)
+
+| Reference | Change in the simulation |
+| --- | --- |
+| [Dōtonbori River Walk by Don Ramey Logan](https://commons.wikimedia.org/wiki/File:Dotonburi_River_Walk_Namba_Japan_by_Don_Ramey_Logan.jpg) | The earlier blocks shared the same frontage width. [architecture.js](src/architecture.js) offsets party walls independently of the shops and varies floor spacing, setbacks and roof heights. Eight façade styles include inset arches, glass bays, open restaurant balconies and exposed stair flights. |
+| [Dōtonbori River by Don Ramey Logan](https://commons.wikimedia.org/wiki/File:Dotonburi_River_Namba_Japan_by_Don_Ramey_Logan.jpg) | The earlier riverside rail ran straight along the water. [waterfront.js](src/waterfront.js) adds 14 lookouts with angled ends, visible piles and crossbeams. Rooftop signs stand on braced frames with ladders, maintenance platforms and uplights. |
+| [Dōtonbori at night](https://commons.wikimedia.org/wiki/File:Dotonbori_at_night.JPG) and [Tonbori River Walk](https://www.tonbori.jp/) | The upper promenade has lattice lamps, planter seats, tactile strips, drains, menu stands and projecting fabric awnings. The lower path has wet timber boards with seams and fasteners. |
+| [View of Shinsaibashi-suji from Ebisubashi](https://commons.wikimedia.org/wiki/File:View_of_Shinsaibashi-suji_Shopping_Street_from_Ebisubashi_Bridge.jpg) and [Osaka tourism guide](https://osaka-info.jp/experience/en/osaka/spot/551) | The bridge once ended at walls. [arcades.js](src/arcades.js) now opens both ends into shopping streets with separate gates, curved and pitched canopies, suspended lights, directories and raised display cases. The restaurants and walkways underneath remain connected. |
+
+The linked images are visual references. The new signs, street lengths, geometry and store layouts are artistic approximations. The game uses the original local artwork and a new [lettering sheet](public/textures/street.png). It makes no requests for the linked photographs.
+
+To adjust the lookouts, edit `landings` in [route.js](src/route.js). Each triple gives the centre along the canal, half the straight section and how far it projects. Use even metres for the first two values to put the bends on rail posts. Both the deck mesh and the player boundary sample `quay()`. The arcade width and walk limit are in the same file.
+
+![Shinsaibashi-suji gate at the north end of Ebisubashi](progress/updated-21.jpg)
+
 ### Reflect the neon and the passing boat
 
-[renderer.js](src/renderer.js) renders the scene from mirrored cameras before drawing the player’s view. The river shader distorts its reflection with moving noise at several scales and a wake tied to the boat’s position. The pavement shader uses the stone texture and a wetness pattern to vary how strongly each patch reflects the signs.
+[renderer.js](src/renderer.js) renders the scene from mirrored cameras before drawing the player’s view. The river shader distorts its reflection with moving noise at several scales and a wake tied to the boat’s position. The paving shader varies the reflections over stone, deck boards and wet patches. At the shopping street entrances, it moves the pavement reflection camera up to the bridge level.
 
 Near the store, the floor reflection moves to the tile height. [store-light.js](src/store-light.js) adds a separate camera reflected across the front glass. Its clipping plane keeps the shop interior out of the reflected street view. The final pass adds contact shading near the shop and combines four scales of bloom. [main.js](src/main.js) adjusts render resolution as frame time changes.
 
@@ -103,7 +122,7 @@ To move a shelf, edit its row in `shelves` in `shop-layout.js`. The fields are X
 
 ![People crossing Ebisubashi in both directions](progress/crowd-18.jpg)
 
-The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 74 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The three visitors at Tonbori Mart bring the total to 532.
+The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 74 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The shopping streets add 42 walkers and 18 people browsing the windows. The three visitors at Tonbori Mart bring the total to 592.
 
 1. **Prepare the bodies.** [crowd.py](tools/crowd.py) uses Blender to simplify the textured figures at three detail levels. It fits a 15-joint skeleton, smooths weights along connected surfaces and writes an embedded texture per character. For example, the commuter’s case shares a seam with his trousers in the source. Separating that seam lets the case follow the wrist while the thigh moves freely.
 2. **Vary each appearance.** [crowd.js](src/crowd.js) seeds the cast, proportions, coat and trouser dyes, fabric patterns and timing. The material keeps the original texture detail under the dye. Each mesh and detail level shares a draw call. One floating-point texture holds the joint matrices for all actors, so reflected views get the same pose as the main camera.
@@ -130,7 +149,7 @@ The optional figures shown below use textured [3DPEOPLE models](https://3dpeople
 
 ## Visual review
 
-An independent critic compared the [first render](progress/view-0.jpg), [second pass](progress/second--7.47,3.03,51,.465,.218.jpg) and [current view](progress/final-0.jpg) with [the reference photo](picture_assets/dotonburi.jpg). Adjustments included the camera angle, highlight brightness, reflection sampling, bridge lights and crowd placement. Review from the [bridge](progress/final-1.jpg), [lantern walk](progress/final-2.jpg), [tower](progress/final-3.jpg) and [shop promenade](progress/final-4.jpg) helped catch intersections hidden from the opening angle.
+An independent critic compared the [first render](progress/view-0.jpg), [second pass](progress/second--7.47,3.03,51,.465,.218.jpg) and [current view](progress/updated-0.jpg) with [the reference photo](picture_assets/dotonburi.jpg). Adjustments included the camera angle, highlight brightness, reflection sampling, bridge lights and crowd placement. Review from the [bridge](progress/final-1.jpg), [lantern walk](progress/final-2.jpg), [tower](progress/final-3.jpg) and [shop promenade](progress/final-4.jpg) helped catch intersections hidden from the opening angle.
 
 The shop review caught a register stand covering the screen, shelf signs in the wrong places, washed-out clothing and a heavy shadow between the shopper’s shoes. When reviewing changes, inspect the checkout at eye level and from the side, then walk back through the doors to check the moving glass and the view of the river.
 
@@ -138,7 +157,7 @@ The crowd review compared opposite sides of the bridge with [the Ebisubashi refe
 
 ## Test and export
 
-Run `npm test` for the stairs, bridge, railings, store fixtures, people and viewpoint checks. It checks the GLB rigs, stride continuity, paths and seats, and simulates the guided route at 10, 30, 60 and 120 frames per second.
+Run `npm test` for the stairs, bridge, both arcade approaches, lookout railings, store fixtures, people and viewpoint checks. It checks the GLB rigs, stride continuity, paths and seats, and simulates the guided route at 10, 30, 60 and 120 frames per second.
 
 With the dev server on port 5173, run these in a second terminal. Set `CHROME` to your Chromium executable if it is outside `/usr/bin/chromium`.
 
@@ -150,10 +169,22 @@ With the dev server on port 5173, run these in a second terminal. Set `CHROME` t
 | `node tools/check-fronts.mjs` | Render all 61 rooms, check geometry and detail switching, and cycle all nine shop views |
 | `VIEWS=t,6,7,8,9 node tools/benchmark.mjs` | Frame times at a 1920 × 1080 viewport along the tour and at the store |
 | `TAG=review W=1440 H=900 npm run capture -- 0 5 6 7 8` | River and store stills in `progress/`. Capture indices start at zero, so index 5 corresponds to key 6 |
+| `npm run film -- --streets` | Silent 33.5-second walkthrough of the decks, façades and both shopping streets in `progress/Streets.mp4` |
 | `npm run film -- --crowd` | Silent 26-second crowd preview in `progress/Crowd.mp4`, including a camera inside the ramen bar |
 | `npm run film` | Silent river walkthrough in `progress/Dotonbori.mp4` |
 | `npm run film -- --store` | Silent store walkthrough in `progress/Tonbori-Mart.mp4` |
 | `npm run film -- --shops` | Silent 37-second tour of the bridge lane and nine storefront types in `progress/River-Shops.mp4` |
+
+To make a before-and-after slider, capture the original scene first, make the edits and capture again with the same viewport and time. The generated viewer works offline and links to the photo references. Reusing these tags replaces the previous comparison captures.
+
+```sh
+VIEWS=$(node tools/compare-streets.mjs --views)
+TAG=original W=900 H=553 T=0 npm run capture -- $VIEWS
+# Make the geometry changes before taking the second set.
+TAG=paired W=900 H=553 T=0 npm run capture -- $VIEWS
+node tools/compare-streets.mjs
+# Open progress/Compare.html in a browser.
+```
 
 Video capture uses GStreamer with JPEG decoding and x264 encoding. The local videos, temporary captures, `dist/` and standalone HTML are generated outputs. Git retains the source assets and selected review stills.
 
@@ -170,7 +201,7 @@ BASE_URL="file://$PWD/Dotonbori.html" node tools/check-crowd.mjs
 ## Rebuild the art assets
 
 - **Waterfront meshes** — `npm run models` runs Blender in the background and rewrites `public/models/river.glb`. The scripts were tested with Blender 5.2.
-- **Lettering** — `npm run letters` uses Chromium and the host’s Japanese fonts to bake `type.png`, `retail.png` and `venues.png`. Install Noto Sans CJK JP and Noto Serif CJK JP before regenerating them.
+- **Lettering** — `npm run letters` uses Chromium and the host’s Japanese fonts to bake `type.png`, `retail.png` and `venues.png`. Run `node tools/street-art.mjs` to regenerate the gate lettering, shop and directory signs and rail banners in `street.png`. Install Noto Sans CJK JP and Noto Serif CJK JP before regenerating them.
 - **Image textures** — The built-in image generation tool supplied eleven textures, including the storefronts, kitchen walls, staff, menu photographs, product labels and posters. [The prompt log](tools/texture-prompts.md) records the filenames and prompts. If you regenerate a sheet, check its cell boundaries against the crop coordinates in the source. The tracked PNGs preserve the working layout. The old staff and pedestrian sheets are unused and omitted from the offline file.
 - **Optional people** — Check the [3DPEOPLE terms](https://3dpeople.com/en/terms-and-conditions/) and obtain any required permissions before adapting the models. Obtain the three original ZIP packages separately. Place them outside the repository in one directory with `Juliette`, `Camilo` and `Vivian` in the respective filenames, preserving capitalization. Replace the final argument below with that directory.
 

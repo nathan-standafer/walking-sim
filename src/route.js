@@ -1,7 +1,37 @@
 import { martFloor, occupied } from './shop-layout.js'
 // Coordinates shared by the architecture, collision checks and camera.
 // The deck and the low path overlap, so height also identifies the current floor.
+export const arcadeWidth = 4.116
+export const arcadeLimit = 49.6
 export const access = [-100, -72, -31, -15, 15, 42, 63, 75]
+// [centre along canal, half length of flat edge, additional deck width].
+export const landings = {
+  1: [
+    [-94, 4, 0.78],
+    [-68, 4, 1.19],
+    [-38, 6, 0.81],
+    [-18, 4, 1.33],
+    [20, 4, 1.11],
+    [44, 6, 0.87],
+    [68, 4, 1.16],
+  ],
+  '-1': [
+    [-98, 4, 0.82],
+    [-74, 4, 0.95],
+    [-52, 8, 1.23],
+    [-26, 4, 0.8],
+    [16, 4, 1.18],
+    [38, 6, 1.06],
+    [64, 4, 0.91],
+  ],
+}
+export function quay(side, z) {
+  for (const [center, half, depth] of landings[side]) {
+    const d = Math.abs(z - center) - half
+    if (d < 2) return 7.5 - depth * (1 - Math.max(0, d) / 2)
+  }
+  return 7.5
+}
 export const planters = [-91, -75, -35, -19, 18, 25, 35, 56, 69]
 export const edge = (x) => 5.5 + 1.35 * Math.max(0, 1 - (x / 11.5) ** 2)
 export const shopViews = [
@@ -29,6 +59,9 @@ export const views = [
   { name: 'Bridge crossing', x: -8, z: 0, h: 5.71, yaw: 1.57, pitch: -0.145 },
   { name: 'Evening stroll', x: 11.86, z: 37.3, h: 2.01, yaw: 2.84, pitch: -0.135 },
   { name: 'River cruise', x: 7.92, z: 20.5, h: 1.35, yaw: -1.73, pitch: -0.26 },
+  { name: 'Shinsaibashi-suji', x: -10.35, z: 0.14, h: 5.71, yaw: -1.56, pitch: 0.105 },
+  { name: 'Ebisubashi-suji', x: 11.25, z: -0.32, h: 5.71, yaw: 1.546, pitch: 0.084 },
+  { name: 'Canal façades', x: -8.41, z: -59, h: 1.35, yaw: 1.27, pitch: 0.31 },
 ]
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export const modAngle = (v) => Math.atan2(Math.sin(v), Math.cos(v))
@@ -36,14 +69,15 @@ export const modAngle = (v) => Math.atan2(Math.sin(v), Math.cos(v))
 export function floorAt(x, z, h) {
   const X = Math.abs(x),
     Z = Math.abs(z)
-  if (h > 4.3 && X < 14.54 && Z < edge(X) - 0.27) return 5.71
+  if (h > 4.3 && X >= 14.05 && X < arcadeLimit && Z < arcadeWidth - 1.06) return 5.71
+  if (h > 4.3 && X < 14.05 && Z < edge(X) - 0.27) return 5.71
   // Ground-level passages between the rear of the stairs and the restaurants.
   if (h < 2.15 && Z < 16.75 && X <= 14.23 && X > (Z < 5.07 ? 12.84 : Z < 13.05 ? 13.58 : 13.45)) return 2.01
   if (X > 10.8 && X < 12.91 && Z >= 4.9 && Z < 13.1) {
     return 2.01 + 3.7 * clamp((13 - Z) / 7.49, 0, 1)
   }
   if (z > 80 || z < -111) return null
-  if (X >= 7.81 && X < (Z < 5.4 ? 9.38 : 9.9)) return 1.35
+  if (X >= 6.35 && X >= quay(Math.sign(x), z) + 0.31 && X < (Z < 5.4 ? 9.38 : 9.9)) return 1.35
   if (X > 9.86 && X < 11.72 && access.some((a) => Math.abs(a - z) < 1.08)) {
     return 1.35 + 0.66 * clamp((X - 10.22) / 1.27, 0, 1)
   }
@@ -63,7 +97,10 @@ export function floorAt(x, z, h) {
 }
 export function move(p, dx, dz) {
   if (!dx && !dz) return
-  if (p.h < 1.4 && Math.abs(p.x) < 7.81) p.x = Math.sign(p.x) * 7.82
+  if (p.h < 1.4 && Math.abs(p.x) < 7.82) {
+    const edge = quay(Math.sign(p.x) || 1, p.z) + 0.31
+    if (Math.abs(p.x) < edge) p.x = (Math.sign(p.x) || 1) * (edge + 0.01)
+  }
   const stepCount = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.08))
   for (let n = 0; n < stepCount; n++) {
     function slide(x, z) {

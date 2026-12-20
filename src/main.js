@@ -5,6 +5,7 @@ import { visitors } from './visitors.js'
 import { createRenderer } from './renderer.js'
 import { builder } from './builder.js'
 import { label } from './signage.js'
+import { shoppingStreets } from './arcades.js'
 import { buildCity } from './city.js'
 import { promenade } from './walk.js'
 import { life } from './life.js'
@@ -17,6 +18,7 @@ async function start() {
   const [b, library] = await Promise.all([builder(app), loadCrowd()])
   const shopfronts = buildCity(b, label)
   promenade(b, label)
+  shoppingStreets(b, label)
   const street = life(b)
   const wheel = detail(b, street, label)
   const updateVisitors = await visitors(app, street)

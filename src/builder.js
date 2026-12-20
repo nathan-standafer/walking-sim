@@ -37,6 +37,7 @@ export async function builder(app) {
     'shops',
     'kitchens',
     'venues',
+    'street',
     'dishes',
     'stone',
     'market',
@@ -58,6 +59,9 @@ export async function builder(app) {
     maps[k] = textures[i]
     maps[k].anisotropy = 4
   })
+  maps.windows = maps.blocks
+  // The convenience store hides its own product batch outside the store.
+  maps.displays = maps.products
   maps.trees.anisotropy = 1
   maps.stone.wrapS = maps.stone.wrapT = T.RepeatWrapping
   app.paving.uniforms.tex.value = maps.stone
@@ -147,12 +151,15 @@ export async function builder(app) {
         ['color', b.col, 3],
         ['uv', b.uv, 2],
       ]) {
-        if (a.length) g.setAttribute(attr, new T.Float32BufferAttribute(a, dim))
+        if (a.length === (b.pos.length / 3) * dim) g.setAttribute(attr, new T.Float32BufferAttribute(a, dim))
       }
       g.setIndex(b.ind)
       const mat =
         mats[key] ??
-        app.material(['east', 'ebisu', 'west', 'wheel', 'type'].includes(key) ? 'sign' : key, maps[key])
+        app.material(
+          ['east', 'ebisu', 'west', 'wheel', 'type', 'street'].includes(key) ? 'sign' : key,
+          maps[key]
+        )
       const mesh = new T.Mesh(g, mat)
       mesh.name = key
       app.scene.add(mesh)
