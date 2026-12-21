@@ -118,13 +118,11 @@ export function detail(b, street, label) {
         box(x, 4.46 + l * 3, z - s * 4.65, 6.33, 0.55, 0.17, pick([0xffad75, 0x5b90ff, 0x24325e]), 'flat')
     }
   }
-  // Roof spotlights on the beer sign and steel billboard supports
-  for (let i = 0; i < 8; i++) {
-    const x = 13.42 + i * 1.27
-    pole([x, 27.7, 18], [x, 27.9, 19.15], 0.037, 0x6e6075)
-    box(x, 27.91, 19.15, 0.31, 0.12, 0.19, 0xd5d7ff, 'flat')
-    street.glow(x, 27.95, 19.28, 2.61, 0xb5bcff)
-  }
+  // Halos on the corner building's roof lights.
+  for (const f of [-1, 1])
+    for (let i = 0; i < 9; i++) {
+      street.glow(14.32 + i * 1.32, 27.98, 12 + f * 6.84, 1.91, 0xb5bcff)
+    }
   for (let z of [17.94, 25, 35.98, 46.1, 53.9]) {
     for (let i = 0; i < 13; i++) {
       let y = 5.76 + i * 1.94

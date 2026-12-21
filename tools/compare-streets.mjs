@@ -154,44 +154,117 @@ const stationViews = [
   'https://blog.osakanight.com/img/ebisu_tower201801_06.jpg',
   'Toshinobu Hori, Osaka at Night',
 ])
-const rows = station
-  ? stationViews
-  : gondolas
-    ? [
-        [
-          '8.37,3.03,-52.4,-1.571,.575',
-          'Boarding level',
-          'Circular gondolas above the entrance',
-          'The yellow track now runs inside the line of the pods. The centre car has turned its bench towards the platform.',
-          tower,
-          'Osaka at Night',
-        ],
-        [
-          '3',
-          'Across the canal',
-          'The view from the promenade',
-          'The illuminated rings move with each cabin. The photograph that duplicated the boarding area halfway up the tower is gone.',
-          tower,
-          'Osaka at Night',
-        ],
-        [
-          '-5.7,17.11,-46.2,-1.87,-.1',
-          'Supports',
-          'How the track carries the cabins',
-          'Rollers attach to the inside edge of each pod. The cars pass between the supports as they round the lower bend.',
-          tower,
-          'Osaka at Night',
-        ],
-        [
-          '8.13,3.03,-80.6,-2.51,.437',
-          'Downriver',
-          'The wheel against the skyline',
-          'The new wheel carries 32 enclosed cabins. In the simulator, press H and select Follow a gondola to watch a group climb.',
-          tower,
-          'Osaka at Night',
-        ],
-      ]
-    : landmarks
+const crossing = process.argv.includes('--bridge')
+const engineering = 'https://www.kandoken.jp/pdf/H19_1.pdf#page=4'
+const city = 'https://www.city.osaka.lg.jp/kensetsu/page/0000021695.html'
+const night = 'https://www.cool3c.com/article/105183'
+const canal = 'https://4travel.jp/dm_shisetsu/10005129'
+const bridgeViews = [
+  [
+    '0',
+    'Riverwalk',
+    'Looking toward Ebisubashi',
+    'Look for the red octopus beneath CHINTAI, the amber dining rooms under Asahi and the second row of railings on the bridge.',
+    canal,
+    '4travel',
+  ],
+  [
+    '-7.62,3.03,25.5,1.69,.568',
+    'Sign wall',
+    'The lettering from across the canal',
+    'The long sign crops have been replaced with full-size prints and drawn lettering. The red banner and the sculpted octopus sit in front of the screens.',
+    night,
+    'Cool3c',
+  ],
+  [
+    '0,7.39,5.1,2.018,.36',
+    'Glico',
+    'From the middle of the bridge',
+    'The Glico artwork is 1,774 pixels tall. Look at the castle, the runner’s shoes and the fine print on the silver can.',
+    night,
+    'Cool3c',
+  ],
+  [
+    '-8.24,3.03,18.1,1.22,.355',
+    'Corner',
+    'Looking into the restaurant',
+    'Three floors of diners sit behind real window openings under the curved Asahi display. The seats and signage are artistic interpretations.',
+    night,
+    'Cool3c',
+  ],
+  [
+    '0,13,32,0,-.25',
+    'Approach',
+    'Where the stairs meet the ramps',
+    'The outer path joins a landing on the left and curves up to plaza level on the right. The opposite ramp reverses the layout.',
+    engineering,
+    'Kansai Road Study Association, p. 4',
+  ],
+  [
+    '0,32,12,0,-1.239',
+    'Overhead',
+    'The circular plaza',
+    'Compare the paving spokes, central strip and curved outer walks with the completed bridge in the middle photograph on page four.',
+    engineering,
+    'Kansai Road Study Association, p. 4',
+  ],
+  [
+    '0,3,19,0,.19',
+    'River level',
+    'Reading the name from the water',
+    'The four characters follow the slope of the cladding. The old rectangular nameplate is gone.',
+    city,
+    'Osaka City',
+  ],
+  [
+    '7.84,3.03,-19.5,-2.696,.16',
+    'Reverse side',
+    'From the other promenade',
+    'Warm light grazes the outer panels here. The opposite side picks up cooler light from the billboards.',
+    city,
+    'Osaka City',
+  ],
+]
+const rows = crossing
+  ? bridgeViews
+  : station
+    ? stationViews
+    : gondolas
+      ? [
+          [
+            '8.37,3.03,-52.4,-1.571,.575',
+            'Boarding level',
+            'Circular gondolas above the entrance',
+            'The yellow track now runs inside the line of the pods. The centre car has turned its bench towards the platform.',
+            tower,
+            'Osaka at Night',
+          ],
+          [
+            '3',
+            'Across the canal',
+            'The view from the promenade',
+            'The illuminated rings move with each cabin. The photograph that duplicated the boarding area halfway up the tower is gone.',
+            tower,
+            'Osaka at Night',
+          ],
+          [
+            '-5.7,17.11,-46.2,-1.87,-.1',
+            'Supports',
+            'How the track carries the cabins',
+            'Rollers attach to the inside edge of each pod. The cars pass between the supports as they round the lower bend.',
+            tower,
+            'Osaka at Night',
+          ],
+          [
+            '8.13,3.03,-80.6,-2.51,.437',
+            'Downriver',
+            'The wheel against the skyline',
+            'The new wheel carries 32 enclosed cabins. In the simulator, press H and select Follow a gondola to watch a group climb.',
+            tower,
+            'Osaka at Night',
+          ],
+        ]
+      : landmarks
 if (process.argv.includes('--views')) {
   console.log(rows.map(([view]) => view).join(' '))
   process.exit(0)
@@ -202,21 +275,50 @@ const images = await Promise.all(
       'data:image/jpeg;base64,' + (await readFile('progress/' + prefix + '-' + view + '.jpg', 'base64'))
     return [
       ...meta,
-      await image(station ? 'oldTower' : gondolas ? 'oldpods' : rails ? 'oldrail' : 'original'),
-      await image(station ? 'newTower' : gondolas ? 'pods' : rails ? 'newrail' : 'paired'),
+      await image(
+        crossing ? 'bridgeOld' : station ? 'oldTower' : gondolas ? 'oldpods' : rails ? 'oldrail' : 'original'
+      ),
+      await image(
+        crossing ? 'bridgeNew' : station ? 'newTower' : gondolas ? 'pods' : rails ? 'newrail' : 'paired'
+      ),
     ]
   })
 )
+if (crossing) {
+  const jpeg = async (file) => 'data:image/jpeg;base64,' + (await readFile(file, 'base64'))
+  images.unshift(
+    [
+      'River photo',
+      'The original view along the promenade',
+      'Use the runner and the tower to line up the two views. The signs are reconstructed from the river photograph by Sean Pavone. The trees, shopfronts and cruise boat differ.',
+      '',
+      'dotonburi.jpg',
+      await jpeg('picture_assets/dotonburi.jpg'),
+      images[0].at(-1),
+      true,
+    ],
+    [
+      'Bridge photo',
+      'Looking back toward the bridge',
+      'The restaurant wraps around the corner above the steps. The sim has fewer people, a different boat position and a convenience store beneath the runner. The camera positions are approximate.',
+      '',
+      'Osaka_Dotonbori_Ebisu_Bridge.jpg',
+      await jpeg('picture_assets/Osaka_Dotonbori_Ebisu_Bridge.jpg'),
+      await jpeg('progress/match--12.6,7.37,51,.565,.018,39.5.jpg'),
+      true,
+    ]
+  )
+}
 const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dōtonbori · ${station || gondolas ? 'Ebisu Tower' : rails ? 'Railings' : 'Street comparison'}</title>
+<title>Dōtonbori · ${crossing ? 'Ebisubashi' : station || gondolas ? 'Ebisu Tower' : rails ? 'Railings' : 'Street comparison'}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090d15;color:#f8f4e9;font-family:system-ui,sans-serif}
 main{max-width:min(1370px,148vh);width:94vw;margin:20px auto 36px}header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 header{justify-content:space-between;margin-bottom:14px}h1{font-size:clamp(20px,3vw,32px);margin:0;font-weight:540;letter-spacing:-.04em}
 small{font-size:13px;color:#a2bbcc}nav{margin-bottom:16px;gap:6px}button{font:inherit;font-size:14px;border:1px solid #42475a;background:#171e2b;color:#edf2ff;padding:7px 14px;border-radius:20px;cursor:pointer}
 button[aria-pressed=true]{background:#ffd597;color:#1c1720;border-color:#ffc374}button:hover{border-color:#ffd597}button:focus-visible,input:focus-visible{outline:3px solid #ffd597}
-figure{position:relative;aspect-ratio:${station ? '3/2' : gondolas ? '1060/662' : rails ? '940/564' : '900/553'};margin:0;background:#12131b;--p:50%}img{position:absolute;width:100%;height:100%;display:block}
+figure{position:relative;aspect-ratio:${crossing ? '8/5' : station ? '3/2' : gondolas ? '1060/662' : rails ? '940/564' : '900/553'};margin:0;background:#12131b;--p:50%}img{object-fit:cover;position:absolute;width:100%;height:100%;display:block}
 #old{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
 i{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:white;box-shadow:0 0 6px #0009;pointer-events:none}
 i:after{content:"↔";display:grid;place-items:center;position:absolute;top:50%;width:38px;height:38px;transform:translate(-50%,-50%);background:white;color:#15141c;font:24px system-ui;border-radius:50%;box-shadow:0 3px 10px #0007}
@@ -227,9 +329,9 @@ figure:focus-within{outline:2px solid #ffd597}
 p{margin:6px 0;color:#b3c0d6;font-size:15px;line-height:1.55;max-width:87ch}a{color:#ffd597;font-size:14px;text-underline-offset:4px}
 @media(max-width:650px){button{font-size:12px;padding:6px 10px}i:after{width:29px;height:29px;font-size:18px}b{font-size:10px;padding:4px}nav{margin:12px 0}}
 </style>
-<main><header><h1>Dōtonbori after dark</h1><small>Drag the divider or use the arrow keys to compare the two renders.</small></header>
+<main><header><h1>Dōtonbori after dark</h1><small>Drag the divider or use the arrow keys to compare the two views.</small></header>
 <nav aria-label="Camera views"></nav><figure><img id="now" alt="Updated simulation"><img id="old" alt="Previous simulation"><b id="left">BEFORE</b><b id="right">AFTER</b><i></i>
-<input type="range" min="0" max="100" value="50" aria-label="Percentage of previous render visible"></figure>
+<input type="range" min="0" max="100" value="50" aria-label="Percentage of left image visible"></figure>
 <section aria-live="polite"><div class="row"><h2></h2><a target="_blank" rel="noopener"></a></div><p></p></section></main>
 <script>
 const shots=${JSON.stringify(images)}
@@ -242,13 +344,17 @@ function slide(){
 }
 slider.oninput=slide
 function choose(i){
-  const [name,title,desc,href,credit,before,after]=shots[i]
+  const [name,title,desc,href,credit,before,after,photo]=shots[i]
+  $('#left').textContent=photo?'PHOTO':'BEFORE'
+  $('#right').textContent=photo?'SIMULATION':'AFTER'
+  $('#old').alt=photo?'Original photograph · '+credit:'Previous simulation'
+  $('a').hidden=!href
   $('#now').src=after
   $('#old').src=before
   $('h2').textContent=title
   $('p').textContent=desc
   $('a').textContent='Reference photo · '+credit+' ↗'
-  $('a').href=href
+  if(href)$('a').href=href
   document.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
   slider.value=50
   slide()
@@ -262,12 +368,14 @@ shots.forEach(([name],i)=>{
 choose(0)
 </script></html>`
 await writeFile(
-  station
-    ? 'progress/Tower.html'
-    : gondolas
-      ? 'progress/Gondolas.html'
-      : rails
-        ? 'progress/Railings.html'
-        : 'progress/Compare.html',
+  crossing
+    ? 'progress/Bridge.html'
+    : station
+      ? 'progress/Tower.html'
+      : gondolas
+        ? 'progress/Gondolas.html'
+        : rails
+          ? 'progress/Railings.html'
+          : 'progress/Compare.html',
   html
 )

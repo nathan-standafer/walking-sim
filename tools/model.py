@@ -40,19 +40,19 @@ def finish(name):
 # Ebisubashi's structural skirt. The textured guardrails in src/rails.js
 # follow the same curve, with their own smooth normals and surface UVs.
 def edge(x):
-    return 5.5+1.35*(1-(x/11.5)**2) if abs(x)<11.5 else 5.5
+    return math.sqrt(max(5.5**2,81-x*x))
 for sign in (-1,1):
-    for j in range(60):
-        x = -15+.5*j
+    # Plaza diaphragm, recessed reveal and lower flange. The outer
+    # ramps and their cladding are swept by src/bridge.js at runtime.
+    for j in range(120):
+        x = -15+.25*j
         def p(u,h,d=0):
             return (u,h,sign*(edge(u)+d))
-        for y1,y2,c,d in [(4.18,4.29,'242849',0),(4.29,4.35,'64669b',.025),(4.35,5.39,'9290af',0),(5.4,5.53,'c8c2d5',.04),(5.53,5.71,'454c6c',0)]:
-            face([p(x,y1,d),p(x+.5,y1,d),p(x+.5,y2,d),p(x,y2,d)],c)
-        if j%2==0: tube(p(x,4.36,.003),p(x,5.4,.003),.012,'272239',4)
-        face([p(x,5.71),p(x+.5,5.71),(x+.5,5.71,0),(x,5.71,0)],'766d79')
-        face([p(x,4.18),p(x+.5,4.18),(x+.5,4.18,0),(x,4.18,0)],'151227')
-        if not 10.5 <= abs(x+.25) <= 13.5:
-            tube(p(x,5.37,.05),p(x+.5,5.37,.05),.023,'accbff')
+        for y1,y2,c,d in [(4.18,4.29,'262436',0),(4.29,4.35,'595151',.018),(4.35,5.51,'827f80',0),(5.51,5.59,'aba49e',.02),(5.59,5.71,'383439',0)]:
+            face([p(x,y1,d),p(x+.25,y1,d),p(x+.25,y2,d),p(x,y2,d)],c)
+        if j%3==0: tube(p(x,4.36,.003),p(x,5.51,.003),.009,'272239',4)
+        face([p(x,5.71),p(x+.25,5.71),(x+.25,5.71,0),(x,5.71,0)],'766d79')
+        face([p(x,4.18),p(x+.25,4.18),(x+.25,4.18,0),(x,4.18,0)],'151227')
     for x in [-10,10]:
         box(x,3,sign*4.96,.76,2.5,.8,'262338')
         tube((x,3.42,sign*4.6),(x*.72,4.18,sign*4.6),.155,'39344b')

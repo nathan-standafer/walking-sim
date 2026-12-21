@@ -2,16 +2,29 @@
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { flightDuration } from '../src/drone.js'
 import { gondolaPose } from '../src/ebisu.js'
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
   args: ['--enable-gpu', '--enable-unsafe-swiftshader'],
 })
+const drone = process.argv.includes('--drone')
 const store = process.argv.includes('--store')
 const crowd = process.argv.includes('--crowd')
 const shops = process.argv.includes('--shops')
 const streets = process.argv.includes('--streets')
+const bridgeShots = process.argv.includes('--bridge')
+  ? [
+      [4.5, 1, [-7.52, 3.03, 51, 0.465, 0.257], [-8.13, 3.03, 45.7, 0.619, 0.291]],
+      [4.5, 6, [-8.35, 3.03, 29.13, 1.39, 0.498], [-8.43, 3.03, 24.45, 1.71, 0.473]],
+      [4, 7, [-6.72, 3.03, 35.98, 1.46, 0.31, 51], [-6.92, 3.03, 39.61, 1.58, 0.265, 42]],
+      [4.5, 1, [-8.48, 3.03, 20.22, 0.43, 0.123], [-8.56, 3.03, 14.82, 0.894, 0.18]],
+      [4.5, 9, [0.12, 26.45, 17.26, 0.001, -0.934], [0.37, 33.36, 9.22, -0.012, -1.31]],
+      [4.5, 13, [-1.71, 6.657, 10.06, 1.8, 0.12], [1.66, 7.049, 10.03, 2.36, 0.461]],
+      [4.5, 9, [-5.46, 7.39, 3.61, 2.2, 0.415], [-2.92, 7.39, 4.95, 2.035, 0.47]],
+    ]
+  : null
 const stationShots = process.argv.includes('--station')
   ? [
       [5, 31.5, [7.49, 3.03, -71.23, -2.432, 0.59, 92], [7.52, 3.03, -70.1, -2.34, 0.49, 89]],
@@ -71,21 +84,25 @@ const encoder = spawn(
     'faststart=true',
     '!',
     'filesink',
-    stationShots
-      ? 'location=progress/Tower.mp4'
-      : wheelShots
-        ? 'location=progress/Gondolas.mp4'
-        : railShots
-          ? 'location=progress/Railings.mp4'
-          : streets
-            ? 'location=progress/Streets.mp4'
-            : crowd
-              ? 'location=progress/Crowd.mp4'
-              : shops
-                ? 'location=progress/River-Shops.mp4'
-                : store
-                  ? 'location=progress/Tonbori-Mart.mp4'
-                  : 'location=progress/Dotonbori.mp4',
+    drone
+      ? 'location=progress/Drone.mp4'
+      : bridgeShots
+        ? 'location=progress/Bridge.mp4'
+        : stationShots
+          ? 'location=progress/Tower.mp4'
+          : wheelShots
+            ? 'location=progress/Gondolas.mp4'
+            : railShots
+              ? 'location=progress/Railings.mp4'
+              : streets
+                ? 'location=progress/Streets.mp4'
+                : crowd
+                  ? 'location=progress/Crowd.mp4'
+                  : shops
+                    ? 'location=progress/River-Shops.mp4'
+                    : store
+                      ? 'location=progress/Tonbori-Mart.mp4'
+                      : 'location=progress/Dotonbori.mp4',
   ],
   { stdio: ['pipe', 'inherit', 'inherit'] }
 )
@@ -96,7 +113,7 @@ const finishedEarly = result.then(() => {
 finishedEarly.catch(() => {})
 try {
   const page = await browser.newPage({ viewport })
-  await page.goto('http://localhost:5173/?capture=1')
+  await page.goto((process.env.BASE_URL || 'http://localhost:5173/') + '?capture=1')
   await page.waitForFunction(() => window.test)
   const shots = streets
     ? [
@@ -149,30 +166,45 @@ try {
               [4, 3, [0.9, 7.39, 6.38, 3.157, -0.035], [-0.8, 7.39, 6.38, 2.77, 0.145]],
               [4.5, 0, [-8.38, 3.03, 40, 0.919, 0.22], [-8.71, 3.03, 33.8, 1.33, 0.306]],
             ]
-  for (const [duration, start, a, b, car] of stationShots ?? wheelShots ?? railShots ?? shots) {
-    for (let i = 0; i < duration * rate; i++) {
-      let u = i / (duration * rate - 1)
-      const v = a.map((x, j) => x + (b[j] - x) * (j === 0 || j > 2 ? u * u * (3 - 2 * u) : u))
-      if (car !== undefined) {
-        const { x, y, z } = gondolaPose(car, start + i / rate)
-        const [dx, dy, dz] = v
-        v[0] += x
-        v[1] += y
-        v[2] += z
-        v.push(Math.atan2(0.51 - dx, dz), Math.atan2(-dy, Math.hypot(dx - 0.51, dz)))
-      } else v[1] += 0.008 * Math.sin((i / rate) * 9.55)
-      const src = await page.evaluate(
-        ([v, t]) => {
-          window.test.setView(v)
-          window.test.draw(t)
-          return document.querySelector('canvas').toDataURL('image/jpeg', 0.96).split(',')[1]
-        },
-        [v, start + i / rate]
-      )
-      if (!encoder.stdin.write(Buffer.from(src, 'base64')))
-        await Promise.race([once(encoder.stdin, 'drain'), finishedEarly])
+  async function writeFrame(t, v = null) {
+    const src = await page.evaluate(
+      ([v, t]) => {
+        if (v) window.test.setView(v)
+        window.test.draw(t)
+        return document.querySelector('canvas').toDataURL('image/jpeg', 0.96).split(',')[1]
+      },
+      [v, t]
+    )
+    if (!encoder.stdin.write(Buffer.from(src, 'base64')))
+      await Promise.race([once(encoder.stdin, 'drain'), finishedEarly])
+  }
+  if (drone) {
+    await page.evaluate(() => window.test.setView('drone'))
+    for (let i = 0; i < flightDuration * rate; i++) {
+      await writeFrame(i / rate)
+      if ((i + 1) % (4 * rate) === 0) console.log('Flight', (i + 1) / rate, '/', flightDuration, 'seconds')
     }
-    console.log('Completed shot', a)
+  } else {
+    for (const [duration, start, a, b, car] of bridgeShots ??
+      stationShots ??
+      wheelShots ??
+      railShots ??
+      shots) {
+      for (let i = 0; i < duration * rate; i++) {
+        let u = i / (duration * rate - 1)
+        const v = a.map((x, j) => x + (b[j] - x) * (j === 0 || j > 2 ? u * u * (3 - 2 * u) : u))
+        if (car !== undefined) {
+          const { x, y, z } = gondolaPose(car, start + i / rate)
+          const [dx, dy, dz] = v
+          v[0] += x
+          v[1] += y
+          v[2] += z
+          v.push(Math.atan2(0.51 - dx, dz), Math.atan2(-dy, Math.hypot(dx - 0.51, dz)))
+        } else v[1] += 0.008 * Math.sin((i / rate) * 9.55)
+        await writeFrame(start + i / rate, v)
+      }
+      console.log('Completed shot', a)
+    }
   }
 } finally {
   encoder.stdin.end()

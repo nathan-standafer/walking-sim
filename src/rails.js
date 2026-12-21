@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { rgb } from './builder.js'
-import { edge } from './route.js'
+import { edge, outside, rampHeight, join, end, courseLine, flights, stairHeight } from './bridge-layout.js'
 import { railMaterial } from './rail-material.js'
 
 const STEEL = 0,
@@ -159,21 +159,26 @@ export function railings(b) {
 function bridge({ loft, tube, fitting, stud }, s) {
   const stone = [0xe1e2e4, 0xcacbcd, 0xd4cfcc, 0xe2dfd9, 0xe2e0e2, 0xcecbca]
   const metal = [0x979a99, 0x9c958b, 0x929397, 0xa59f95, 0x918f8d]
-  const spans = [
-    [-15, -13.22, 3],
-    [-10.47, 10.47, 30],
-    [13.22, 15, 3],
-  ]
-  function pt(x, y, d = 0) {
-    return [x, y, s * (edge(x) + d)]
-  }
-  for (const [a, b, count] of spans) {
-    const step = (b - a) / count
-    const full = count === 3
+  for (const [left, right, ramp] of [
+    [-15, -13.22],
+    [-end, join],
+    [13.22, 15],
+    [-end, end, true],
+  ]) {
+    const path = courseLine(left, right, ramp ? outside : edge, ramp ? rampHeight : () => 5.71, s)
+    const pt = (t, y, d) => path.point(t, y - 5.71, d)
+    const a = 0,
+      b = path.length
+    const full = b < 2
+    const count = full ? 3 : Math.round(b / 0.745)
+    const step = b / count
     for (let j = 0; j < count; j++) {
       const x = a + step * j,
         mid = x + step * 0.5
-      const slope = (s * (edge(x + step) - edge(x))) / step
+      const p0 = pt(x, 5.71),
+        p1 = pt(x + step, 5.71)
+      const slope = (p1[2] - p0[2]) / (p1[0] - p0[0])
+      const scale = 1 / Math.hypot(1, slope)
       const end = full || j === 0 || j === count - 1
       // Section coordinates are outwards from the bridge centre, then up.
       function course(section, seed) {
@@ -201,6 +206,17 @@ function bridge({ loft, tube, fitting, stud }, s) {
           )
         }
         loft(rows, GRANITE, stone[cell], false)
+        // End cuts close the crown, pedestal and both courses of the pier.
+        for (const k of [0, rows.length - 1]) {
+          if (k === 0 ? j !== 0 : j !== count - 1) continue
+          const rim = rows[k]
+          const centre = pt(
+            k === 0 ? a : b,
+            (section[0][1] + section[Math.floor(section.length / 2)][1]) * 0.5
+          )
+          const ring = [...rim, rim[0]]
+          loft([ring, ring.map(() => [...centre, col + 0.15, row + 0.23, 0.91])], GRANITE, stone[cell], false)
+        }
       }
       const cap = [
         [-0.118, 6.681],
@@ -292,20 +308,20 @@ function bridge({ loft, tube, fitting, stud }, s) {
             )
           }
           loft(rows, STEEL, metal[(j * 3 + k) % 5])
-          stud(...pt(u, 6.581, -0.002), [0, 0, -s], 0.013)
-          fitting(...pt(u, 5.909, 0.011), 0.106, 0.046, 0.071, 0x595450, slope)
-          fitting(...pt(u, 5.893, 0.011), 0.118, 0.015, 0.093, 0x292632, slope)
+          stud(...pt(u, 6.581, -0.002), [s * slope * scale, 0, -s * scale], 0.013)
+          fitting(...pt(u, 5.909, 0.011), 0.106 * scale, 0.046, 0.071, 0x595450, slope)
+          fitting(...pt(u, 5.893, 0.011), 0.118 * scale, 0.015, 0.093, 0x292632, slope)
         }
-        fitting(...pt(mid, 6.665), step + 0.001, 0.048, 0.169, dark, slope)
-        fitting(...pt(mid, 5.869), step + 0.001, 0.033, 0.178, 0x4e4944, slope)
-        fitting(...pt(mid, 5.896, -0.078), step, 0.014, 0.023, 0xb0a592, slope)
+        fitting(...pt(mid, 6.665), step * scale + 0.001, 0.048, 0.169, dark, slope)
+        fitting(...pt(mid, 5.869), step * scale + 0.001, 0.033, 0.178, 0x4e4944, slope)
+        fitting(...pt(mid, 5.896, -0.078), step * scale, 0.014, 0.023, 0xb0a592, slope)
         for (const u of [x + 0.084, x + step - 0.084]) stud(...pt(u, 5.886, -0.056), [0, 1, 0], 0.016)
       }
       for (const t of [-1, 1])
         if ((t < 0 && j === 0) || (t > 0 && j === count - 1)) {
           const u = t < 0 ? a : b
           fitting(...pt(u, 6.22), 0.029, 1.013, 0.245, 0x65615e)
-          fitting(...pt(u, 6.735), 0.052, 0.208, 0.236, 0x69655f)
+          fitting(...pt(u, 6.735), 0.052, 0.075, 0.222, 0x69655f)
         }
     }
   }
@@ -339,17 +355,23 @@ export function quayRails({ tube, fitting, stud }, X, next, z) {
 // The two grips turn into one another at the foot of each flight.
 // Sweep the bend in the plane of the stair, tangent to both long tubes.
 export function stairRail({ fitting, capped, loft, stud }, x, f) {
-  const angle = Math.atan2(3.82, 7.55)
-  const point = (z, dy) => [x, 5.83 + dy - (z - 5.42) * Math.tan(angle), z * f]
+  const lowSide = x * f < 0
+  const runs = flights(lowSide)
+  const [start, end, top, base] = runs.at(-1)
+  const angle = Math.atan2(top - base, end - start)
+  const point = (z, dy) => [x, stairHeight(z, lowSide) + 0.08 + dy, z * f]
   const r = 0.049,
     radius = 0.131
   const inset = radius * Math.sin(angle)
   const high = point(12.97 + inset, 0.99),
     low = point(12.97 - inset, 0.36)
   const c = 0x857b70
-  capped(point(5.42, 0.99), high, r, c, 16)
-  capped(point(5.42, 0.36), low, r, c, 16)
-  capped(point(5.42, -0.32), point(12.91, -0.32), 0.145, 0x454040, 10)
+  for (const [a, b, h, k] of runs) {
+    if (h === k && Math.abs(x) < 11) continue // Open the landing to the ramp.
+    capped(point(a, 0.99), b === 13 ? high : point(b, 0.99), r, c, 16)
+    capped(point(a, 0.36), b === 13 ? low : point(b, 0.36), r, c, 16)
+    capped(point(a, -0.32), point(b, -0.32), 0.122, 0x454040, 10)
+  }
   const rows = []
   for (const [a, b, y] of [
     [angle, pi / 2, high[1] - radius * Math.cos(angle)],
@@ -373,18 +395,22 @@ export function stairRail({ fitting, capped, loft, stud }, x, f) {
     }
   }
   loft(rows, STEEL, c)
-  for (let i = 0; i < 22; i++) {
-    const z = 5.66 + 0.332 * i
-    const y = point(z, 0)[1]
-    const post = i % 5 === 0 || i === 21
-    const w = post ? 0.076 : 0.046
-    fitting(x, y + 0.324, z * f, w, 1.322, w, post ? 0x56524d : 0x756f69)
-    if (post) {
-      fitting(x, y + 0.07, z * f, 0.116, 0.126, 0.119, 0x45403e)
-      fitting(x, y + 0.923, z * f, 0.096, 0.063, 0.102, 0x433f3f)
-      for (const d of [-1, 1]) stud(x + 0.058 * d, y + 0.07, z * f, [d, 0, 0], 0.019)
+  for (const [a, b, h, k, count] of runs) {
+    if (h === k && Math.abs(x) < 11) continue
+    const n = count === 1 ? 5 : count * 2
+    for (let i = 0; i < n; i++) {
+      const z = a + ((b - a) * (i + 0.5)) / n
+      const y = point(z, 0)[1]
+      const post = i % 10 === 0 || i === n - 1
+      const w = post ? 0.076 : 0.031
+      fitting(x, y + 0.324, z * f, w, 1.322, w, post ? 0x56524d : 0x756f69)
+      if (post) {
+        fitting(x, y + 0.07, z * f, 0.116, 0.126, 0.119, 0x45403e)
+        fitting(x, y + 0.923, z * f, 0.096, 0.063, 0.102, 0x433f3f)
+        for (const d of [-1, 1]) stud(x + 0.058 * d, y + 0.07, z * f, [d, 0, 0], 0.019)
+      }
     }
   }
-  for (const z of [5.55, 8.93, 12.74])
+  for (const z of [5.55, 9.43, 12.74])
     for (const dy of [0.99, 0.36]) capped(point(z - 0.025, dy), point(z + 0.025, dy), r + 0.004, 0x554b43, 16)
 }

@@ -178,3 +178,38 @@ test('The turning cruiser and its bow clear even the projecting boarding platfor
   }
   assert.ok(cruisePose(33).x < -3)
 })
+
+test('The two curved walks descend from the plaza to the mid-stair landings', () => {
+  for (const side of [-1, 1]) {
+    const p = { x: 0, z: 0, h: 5.71 }
+    move(p, 0, 14 * side)
+    assert.ok(p.z * side > 8.6 && p.z * side < 9, 'inner rail')
+    move(p, 0, -p.z)
+    const path = [
+      [8.75, 0],
+      [8.75, 6.3],
+      [7.1, 7.04],
+      [5.5, 8.36],
+      [3.5, 9.43],
+      [0, 10.08],
+      [-3.5, 9.45],
+      [-6.7, 8.11],
+      [-9.6, 8.11],
+      [-11.8, 8.11],
+      [-11.8, 14],
+    ]
+    for (const [u, v] of [...path, ...path.slice(0, -1).reverse()]) {
+      move(p, u * side - p.x, v * side - p.z)
+      assert.ok(Math.hypot(p.x - u * side, p.z - v * side) < 0.01, JSON.stringify([u, v, p]))
+      if (u === 0) {
+        assert.ok(p.h > 5 && p.h < 5.3)
+        move(p, 0, side * 3)
+        assert.ok(p.z * side > 10.8 && p.z * side < 11.25, 'outer rail')
+        move(p, 0, v * side - p.z)
+      }
+      if (v === 8.11 && u === -11.8) assert.equal(p.h, 4.52)
+      if (v === 14) assert.equal(p.h, 2.01)
+    }
+    assert.equal(p.h, 5.71)
+  }
+})

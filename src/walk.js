@@ -1,25 +1,12 @@
-import { railings, stairRail } from './rails.js'
+import { crossing } from './bridge.js'
+import { railings } from './rails.js'
 import { boardwalk, streetFurniture } from './waterfront.js'
-import { access, edge } from './route.js'
+import { access } from './route.js'
 export function promenade(b, label) {
-  const { box, pole, quad, panel, model } = b
+  const { box, pole, quad, panel } = b
   const rails = railings(b)
-  model('Ebisu', 0, 0, 0)
-  for (let i = -15; i < 15; i++) {
-    const x = i + 1
-    quad(
-      [
-        [i, 5.72, -edge(i)],
-        [x, 5.72, -edge(x)],
-        [x, 5.72, edge(x)],
-        [i, 5.72, edge(i)],
-      ],
-      0xffffff,
-      'ground'
-    )
-  }
+  crossing(b, rails)
   for (const s of [-1, 1]) {
-    panel(0, 4.91, 6.88 * s, 4.29, 0.83, s > 0 ? 0 : Math.PI, 'type', label(24))
     box(9.432 * s, 0.354, 0, 1.868, 1.98, 300, 0x23202c)
 
     const strip = (a, b, y) =>
@@ -119,29 +106,6 @@ export function promenade(b, label) {
       for (let i = 0; i < 3; i++) box(11 * s, 1.76 + 0.43 * i, z, 6.9, 0.07, 0.094, 0x817986, 'steel')
     }
     for (const f of [-1, 1]) {
-      // broad lit staircase onto the bridge
-      const X = 11.85 * s
-      for (let j = 0; j < 22; j++) {
-        let Y = 5.71 - (j * 3.7) / 22,
-          Z = f * (5.66 + 0.332 * j)
-        box(X, Y - 0.137, Z, 2.81, 0.273, 0.34, 0x9491a8)
-        box(X, Y - 0.018, Z + f * 0.16, 2.83, 0.036, 0.042, 0xc2caff, 'steel')
-        if (j % 2 === 0) box(X, Y - 0.098, Z + f * 0.174, 1.24, 0.062, 0.024, 0xeef4ff, 'flat')
-      }
-      for (const a of [-1, 1]) stairRail(rails, X + 1.32 * a, f)
-      // Close the back of the steps along the narrow shop lane.
-      const wall = 13.265 * s
-      quad(
-        [
-          [wall, 5.696, 5.51 * f],
-          [wall, 2.045, 12.95 * f],
-          [wall, 2, 12.95 * f],
-          [wall, 2, 5.51 * f],
-        ],
-        0x96857b,
-        'stone',
-        [0, 0, 2.4, 1.19, 2.4, 1.2, 0, 1.2]
-      )
       box(12.79 * s, 3.398, 5.424 * f, 0.938, 2.804, 0.186, 0x40373b)
       for (let i = 0; i < 4; i++) {
         const z = f * (5.566 + 1.624 * i)

@@ -1,4 +1,5 @@
-import { edge, clamp, quay } from './route.js'
+import { edge, outside, rampHeight } from './bridge-layout.js'
+import { clamp, quay } from './route.js'
 
 // Traversed by arc length, including the ends, so turns are continuous and
 // the stride rate can use actual metres travelled instead of elapsed frames.
@@ -106,7 +107,10 @@ export function streetCrowd(add, random) {
     for (const x of [-9.01, -8.16, -6.64, -5.67, -3.57, -2.58, 3.6, 4.56, 6.82, 7.8, 9.28]) {
       const chat = x === -6.64 || x === -5.67 || x === 6.82 || x === 7.8
       const angle = x === -6.64 || x === 6.82 ? 1.38 : -1.45
-      watch(x, 5.72, side * (edge(x) - 0.59 - 0.33 * random()), facing + (chat ? side * angle : 0), chat)
+      const u = x * side
+      const ramp = !chat && Math.abs(x) < 5
+      const v = (ramp ? outside(u) : edge(x)) - 0.62 - 0.33 * random()
+      watch(x, ramp ? rampHeight(u) + 0.01 : 5.72, side * v, facing + (chat ? side * angle : 0), chat)
     }
     for (const x of [-10.2, 2.1 * side, 10.87]) {
       const z = side * (edge(x) - 1.55)

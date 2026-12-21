@@ -1,9 +1,10 @@
 // Backlit tenant signs. Draw once, then share a single mipmapped atlas.
 export function makeSigns() {
   const art = document.createElement('canvas')
-  art.width = 2048
-  art.height = 2048
+  art.width = 4096
+  art.height = 4096
   const ctx = art.getContext('2d')
+  ctx.scale(2, 2)
   const labels = [
     ['つぼらや', '#061838', '#a4faff'],
     ['かに道楽', '#fff4d8', '#242339'],
@@ -44,13 +45,17 @@ export function makeSigns() {
     ctx.strokeRect(6, 6, 116, 756)
     ctx.fillStyle = fg
     ctx.font = font(100, i % 3 === 1)
-    ctx.shadowBlur = bg.startsWith('#0') ? 13 : 4
+    ctx.shadowBlur = bg.startsWith('#0') ? 9 : 2
     ctx.shadowColor = fg
     Array.from(text).forEach((letter, j) =>
       ctx.fillText(letter, 64, 34 + ((j + 0.5) * 700) / text.length, 112)
     )
     ctx.restore()
   }
+  // Four independent transparent inlays on the river-facing apron.
+  ctx.font = font(177, true)
+  ctx.fillStyle = '#121321'
+  Array.from('えびす橋').forEach((ch, i) => ctx.fillText(ch, 1152 + 256 * i, 897))
   const wide = [
     ['え び す 橋', '#9392b3', '#15192e'],
     ['ドン・キホーテ', '#13131b', '#ffdf04'],

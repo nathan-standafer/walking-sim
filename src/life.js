@@ -1,3 +1,4 @@
+import { flights } from './bridge-layout.js'
 import { access } from './route.js'
 import * as T from 'three'
 import { rgb } from './builder.js'
@@ -78,11 +79,14 @@ export function life(b) {
   for (const s of [-1, 1]) {
     for (let z = -108; z < 79; z += 3)
       if (!access.some((a) => Math.abs(a - z) < 1.55)) glow(10.09 * s, 1.62, z, 0.96, 0xffac5b)
-    for (let i = 0; i < 22; i += 2) {
-      let z = s * (5.93 + i * 0.332),
-        y = 5.65 - (i * 3.7) / 22
-      for (let a of [-1, 1]) glow(11.85 * a, y, z, 0.92, 0x8aa2ff)
-    }
+    for (const f of [-1, 1])
+      for (const [a, b, high, low, n] of flights(s !== f)) {
+        for (let i = 1; i < n; i += 3) {
+          const z = f * (a + ((i + 1) * (b - a)) / n + 0.03),
+            y = high - (i * (high - low)) / n - 0.085
+          for (const k of [-1, 1]) glow(s * 11.85 + k * 1.15, y, z, 0.54, 0xffce96)
+        }
+      }
     for (const z of [-117, 85]) {
       for (let i = -4; i <= 4; i++) {
         glow(i * 3, 4.22, z - 3.65 * Math.sign(z), 2.7, 0x6a8cff)

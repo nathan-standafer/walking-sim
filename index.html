@@ -26,13 +26,43 @@
         <div><b>Dōtonbori</b><small>OSAKA &nbsp; · &nbsp; JAPAN</small></div>
       </div>
       <div id="hints">
-        <span class="keys"
-          >W A S D &nbsp; Walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; H &nbsp; Controls</span
-        ><span class="touch">Left thumb to walk &nbsp; · &nbsp; Swipe to look</span>
+        <div class="walking">
+          <span class="keys"
+            >W A S D &nbsp; Walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; V &nbsp; Drone &nbsp; · &nbsp; H
+            &nbsp; Controls</span
+          >
+          <span class="touch">Left thumb to walk &nbsp; · &nbsp; Swipe to look</span>
+        </div>
+        <div class="airborne">
+          <span class="keys"
+            >Drag to look &nbsp; · &nbsp; Space &nbsp; Hover / fly &nbsp; · &nbsp; V &nbsp; Return to
+            walk</span
+          >
+          <span class="touch">Swipe to look &nbsp; · &nbsp; Tap for flight controls</span>
+        </div>
       </div>
       <nav>
-        <button id="tour" title="Guided walk (T)" aria-label="Guided walk" aria-pressed="false">
+        <button
+          class="walking"
+          id="tour"
+          title="Guided walk (T)"
+          aria-label="Guided walk"
+          aria-pressed="false"
+        >
           <svg viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" /></svg>
+        </button>
+        <button class="airborne" id="hover" title="Hover (Space)" aria-label="Hover">
+          <svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" /></svg>
+        </button>
+        <button id="drone" title="Drone flight (V)" aria-label="Drone flight" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <circle cx="5" cy="5" r="3.2" />
+            <circle cx="19" cy="5" r="3.2" />
+            <circle cx="5" cy="19" r="3.2" />
+            <circle cx="19" cy="19" r="3.2" />
+            <path d="m5 5 5 5m4 4 5 5M5 19l5-5m4-4 5-5" />
+            <rect x="9.5" y="9" width="5" height="6" rx="2" />
+          </svg>
         </button>
         <button id="sound" title="Sound (M)" aria-label="Ambient sound" aria-pressed="false">
           <svg viewBox="0 0 24 24">
@@ -67,10 +97,14 @@
         Look through the shop windows from the promenade. At Tonbori Mart, walk forward to open the doors.
       </p>
       <div id="jumps">
-        <section id="places"><h2>River walk</h2></section>
+        <section id="places">
+          <h2>River walk</h2>
+          <button id="fly"><span>Drone flight</span><small>V</small></button>
+        </section>
         <section id="windows"><h2>Shop windows</h2></section>
       </div>
       <p class="keys">
+        <kbd>V</kbd> Drone flight &nbsp; <kbd>Space</kbd> Hover or fly<br />
         <kbd>T</kbd> Guided walk &nbsp; <kbd>M</kbd> Sound &nbsp; <kbd>F</kbd> Fullscreen<br /><kbd
           >Shift</kbd
         >

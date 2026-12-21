@@ -1,3 +1,4 @@
+import { restaurant } from './corner.js'
 import { cruisePose } from './route.js'
 import { buildCrowd, loadCrowd } from './crowd.js'
 import { buildRiverShops } from './river-shops.js'
@@ -28,6 +29,7 @@ async function start() {
   const shop = buildStore(b)
   const occupants = []
   const updateShops = buildRiverShops(b, shopfronts, occupants)
+  restaurant(b, occupants)
   const boat = b.finish()
   street.finish(boat)
   const eastBank = bankTexture(app, 1)
@@ -39,7 +41,7 @@ async function start() {
   const sim = player(canvas, camera, shopfronts, riders)
   function draw(t = 0) {
     wheel.update(t)
-    sim.followCar(t)
+    sim.animateCamera(t)
     updateVisitors(camera, t)
     shop(camera)
     updateShops(camera)
@@ -53,10 +55,11 @@ async function start() {
   let scale = 1
   window.addEventListener('resize', () => app.resize(scale))
   if (new URLSearchParams(location.search).has('capture')) {
-    document.body.className = 'ready gone'
+    document.body.classList.add('ready', 'gone')
     document.querySelector('#loading').remove()
     window.test = {
       crowd,
+      camera,
       setView(v) {
         if (Array.isArray(v)) {
           sim.stop()

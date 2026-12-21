@@ -79,6 +79,13 @@ canvas:active {
 .gone nav {
   pointer-events: none;
 }
+body:not(.flying) .airborne,
+.flying .walking {
+  display: none;
+}
+#drone svg {
+  stroke-width: 1.55;
+}
 .place {
   display: flex;
   gap: 14px;
@@ -275,7 +282,7 @@ kbd {
     display: block;
   }
 }
-@media (max-width: 820px) {
+@media (max-width: 955px) {
   dialog {
     padding: 19px;
   }
@@ -315,8 +322,22 @@ kbd {
     height: 36px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 388px) {
   .place span {
     display: none;
+  }
+}
+@media (max-width: 353px) {
+  .place b {
+    font-size: 18px;
+  }
+  .place small {
+    letter-spacing: 1px;
+  }
+  #hud {
+    padding-inline: 10px;
+  }
+  nav {
+    gap: 3px;
   }
 }

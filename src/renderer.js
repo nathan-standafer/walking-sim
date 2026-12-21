@@ -51,6 +51,40 @@ const solid = /*glsl*/ `
         c*=spill(P)*light;
         float n=noise(vec2(P.z*2.,P.y*72.+P.x*35.));
         c*=.9+n*.2;
+        #ifdef STEPS
+          vec2 q=P.xz+vec2(0.,P.y);
+          float rim=abs(abs(P.x)-11.85);
+          float freckles=.19*noise(q*127.)+.08*noise(q*57.);
+          c=tint*(vec3(.52,.485,.49)+spill(P)*.3+freckles)*(.69+.31*abs(normal.y));
+          c*=1.-.38*smoothstep(.94,1.33,rim);
+          c+=vec3(.15,.107,.088)*exp(-9.*abs(rim-1.13));
+        #endif
+        #ifdef TATAMI
+          vec2 room=P.xz-vec2(13.58,6.13);
+          float y=mod(P.y-5.72,3.08);
+          float slat=abs(fract((room.x+room.y)*6.7)-.5);
+          float glow=.72+.18*n+.13*smoothstep(.04,.17,slat);
+          vec2 bays=sin((room-vec2(.12))*1.069);
+          float ceiling=pow(abs(bays.x*bays.y),4.);
+          float wash=pow(max(0.,sin((P.z+P.x)*2.14)),3.);
+          c=tint*glow*(.77+.21*wash+.12*sin(y))+
+            vec3(.46,.31,.175)*ceiling+vec3(.22,.135,.03)*smoothstep(1.9,3.,y);
+          c+=vec3(.07,.041,.012)*sin(floor(P.y/3.08)*1.88);
+        #endif
+        #ifdef RESTAURANT_GLASS
+          float col=sin(r.x*18.+r.z*8.);
+          float reflected=pow(max(0.,col),3.);
+          float sky=smoothstep(-.28,.23,r.y);
+          c=vec3(.119,.094,.18)+(.26+.73*reflected)*mix(vec3(.98,.34,.09),vec3(.12,.47,1.),sky);
+          c+=vec3(.56,.28,.23)*pow(max(0.,cos(r.y*24.)),21.);
+        #endif
+        #ifdef APRON
+          float pool=pow(.5+.5*cos(1.37*P.x+.29),2.);
+          vec3 spillLight=P.z>0.?vec3(.49,.58,.89):vec3(.75,.59,.52);
+          c=tint*(spillLight*(.73+.26*pool+.11*n)+vec3(.17,.127,.08)*sin(.54*P.x));
+          c*=.89+.23*vUv.y;
+          c+=spillLight*(.39*pow(vUv.y,7.)+.19*pow(max(0.,1.-abs(r.y)),8.));
+        #endif
         #ifdef TRUSS
           float lamp=exp(-.0028*pow(abs(P.y-25.),2.));
           vec3 gold=vec3(.876,.833,.74)*tint;
@@ -90,9 +124,11 @@ const solid = /*glsl*/ `
               float rib=.95+.05*sin(P.y*333.)*(1.-smoothstep(.001,.016,fwidth(P.y)));
               c*=rib*glow*(.97+.055*sin(P.z*1.7));
             #endif
-            if(abs(P.z)<7.1&&P.y>4.22) {
-               c*=mix(vec3(.95,1.06,1.08),vec3(1.39,1.12,.82),1.-smoothstep(-5.,0.,P.z))+.14*cos(P.x*1.5);
-               c+=vec3(.13,.17,.26)*exp(-abs(P.y-5.44)*2.);
+            if(P.y>4.18 && P.y<=5.71 && abs(P.z)<=9.1 && abs(P.x)<=15.1) {
+               vec3 stone=pow(tint,vec3(.45455));
+               c=stone*(mix(vec3(.83,.72,.71),vec3(.61,.67,.78),smoothstep(-5.,5.,P.z))+.085*cos(P.x*1.5));
+               c*=.86+.19*noise(vec2(P.x+P.z,P.y)*115.);
+               c+=vec3(.13,.14,.17)*exp(-abs(P.y-5.42)*5.);
             }
             if(length(P.xz-boat)<5.52&&P.y<2.6){
                c=pow(tint,vec3(.5))*vec3(.83,.76,.73)*(.84+.21*normal.y+.15*normal.z);
@@ -116,16 +152,36 @@ const solid = /*glsl*/ `
          c+=vec3(.067,.105,.2)*(fresnel+.48*neon);
          c*=.91+.093*noise(P.zy*61.);
        #endif
+       #ifdef DISPLAY
+         // Cabinet joints and diode pitch are physical, independent of atlas size.
+         // Filter each axis separately as the camera looks along the river.
+         vec3 N=normalize(cross(dFdx(P),dFdy(P)));
+         vec2 wall=vec2(abs(N.x)>.5?P.z:P.x,P.y);
+         vec2 pixel=max(vec2(.0001),fwidth(wall));
+         vec2 modules=wall*vec2(.78125,1.04167);
+         vec2 dist=abs(fract(modules+.5)-.5);
+         vec2 seam=(1.-smoothstep(vec2(.001),.003+pixel*.64,dist))*(.007/(pixel+.007));
+         vec2 dots=cos(wall*vec2(314.159,314.159))*(1.-smoothstep(.003,.011,pixel));
+         float scale=.845+.078*noise(floor(modules)+vec2(23.,7.));
+         scale+=.132*(dots.x+dots.y)-.54*max(seam.x,seam.y);
+         float slats=cos(48.*wall.x)*(1.-smoothstep(.035,.093,pixel.x));
+         float scan=cos(86.*wall.y)*(1.-smoothstep(.018,.056,pixel.y));
+         scale+=.034*slats+.043*scan+.023*sin(P.y*1.54+.47*P.z);
+         scale+=.046*exp(-1.33*abs(P.y-6.3))*pow(max(0.,cos(P.z*3.02)),3.);
+         vec3 view=normalize(cameraPosition-P);
+         float grazing=1.-abs(dot(view,N));
+         c=c*scale*(1.-.18*grazing*grazing);
+         c+=vec3(.025,.046,.081)*(.55+grazing);
+         if(P.z>25.04 && P.z<35.96 && P.x>14.45 && P.x<14.6)
+           c+=vec3(.009,.05,.084)*pow(max(0.,cos((P.y+time*1.96)*.81)),9.);
+       #endif
        #ifdef LED
-         float lines=sin(vUv.y*4600.)*.046*(1.-smoothstep(.00012,.0006,fwidth(vUv.y)));
-         c*=1.+lines;
-         float band=sin(P.y*.96+time*2.1);
-         c*=1.+.045*band+.028*cos(P.z*2.6+time*.9);
-         if(P.y>8.&&P.z>24.9&&P.z<36.&&P.x>14.&&P.x<14.65)
-            c+=vec3(.05,.084,.11)*pow(max(0.,band),9.);
+         c*=1.+.018*cos(P.z*2.6+time*.9);
        #endif
     #endif
-    #ifdef GUARD
+    #ifdef RESTAURANT_GLASS
+      gl_FragColor=vec4(mist(c,distanceToEye),.094+.16*pow(1.-abs(dot(view,normal)),3.));
+    #elif defined(GUARD)
       gl_FragColor=vec4(mist(c,distanceToEye),.34);
     #else
       gl_FragColor=vec4(mist(c,distanceToEye),1.);
@@ -147,10 +203,24 @@ const ground = /*glsl*/ `
    vec2 uv=P.xz/3.4;
    vec3 tiles=texture2D(tex,uv).rgb;
    float wall=abs(abs(P.x)-10.35);
-   if(P.y>5.){
-      float grid=smoothstep(.015,.024,abs(fract(P.x*.5+.5)-.5));
-      vec3 tile=tiles*vec3(.63,.58,.77)*(.67+.33*grid);
-      tile+=spill(P)*.13*max(.5,abs(P.z)/5.);
+   if(P.y>4.4){
+      // Inlaid stone compass and the through strip between both arcades.
+      float r=length(P.xz);
+      vec2 q=abs(P.xz);
+      float spoke=min(min(q.x,q.y),abs(q.x-q.y)*.7071);
+      float aa=min(.06,fwidth(r)*.66);
+      float disk=1.-smoothstep(8.12-aa,8.14+aa,r);
+      float stripe=1.-smoothstep(1.91,1.93,q.y);
+      float value=mix(.84-.27*stripe,1.-.24*smoothstep(1.89,1.94,r)*(1.-smoothstep(.11,.16,spoke)),disk);
+      value-=.129*(1.-smoothstep(.86,.93,abs(r-5.81)));
+      value-=.19*(1.-smoothstep(.05,.081,abs(r-8.13)));
+      value-=.11*(1.-smoothstep(.028,.047,abs(r-1.92)));
+      value-=.34*(1.-smoothstep(.125,.151,abs(q.x-12.06)));
+      vec2 joints=abs(fract(P.xz*vec2(1.6667,3.3333)+.5)-.5);
+      value*=.78+.22*smoothstep(.0,.021+aa,min(joints.x,joints.y));
+      value*=.92+.15*noise(floor(P.xz*vec2(1.6667,3.3333)));
+      vec3 tile=tiles*vec3(.85,.786,.82)*value;
+      tile+=spill(P)*.105*max(.5,q.y/5.);
       if(abs(P.x)>14.04){
         vec2 p=P.xz*vec2(3.5,5.);
         p.x+=.5*mod(floor(p.y),2.);
@@ -162,10 +232,14 @@ const ground = /*glsl*/ `
         tile+=vec3(.2,.145,.07)*exp(-pow(abs(abs(P.z)-2.83)*2.,2.))*(.61+.39*sin(P.x*2.52));
       }
       // Contact shadow underneath the curved granite base.
-      float railGap=5.5+1.35*max(0.,1.-P.x*P.x/132.25)-abs(P.z);
-      float railSpan=1.-smoothstep(10.33,10.59,abs(P.x))+smoothstep(13.16,13.3,abs(P.x));
+      float railGap=sqrt(max(30.25,81.-P.x*P.x))-q.y;
+      float railSpan=1.-smoothstep(10.33,10.59,q.x)+smoothstep(13.16,13.3,q.x);
+      if (railGap<0.){
+        tile=tiles*vec3(.68,.63,.69)+spill(P)*.093;
+        railGap=min(1.-vUv.y,-railGap);
+      }
       tile*=1.-.66*railSpan*exp(-max(.0,railGap-.116)*6.5);
-      float sheen=smoothstep(8.5,13.,abs(cameraPosition.x))*smoothstep(6.9,7.31,cameraPosition.y);
+      float sheen=smoothstep(6.83,7.31,cameraPosition.y);
       if(sheen>0.){
         vec2 ripple=vec2(noise(uv*87.),noise(uv*116.))-.5;
         vec3 lights=texture2D(reflection,project()+ripple*vec2(.014,.048),1.9).rgb;
@@ -382,11 +456,24 @@ export function createRenderer(canvas) {
     surface(
       solid,
       map
-        ? { MAPPED: 1, ...(kind === 'sign' ? { LED: 1 } : kind === 'windows' ? { WINDOWS: 1 } : {}) }
+        ? {
+            MAPPED: 1,
+            ...(kind === 'display'
+              ? { DISPLAY: 1 }
+              : kind === 'sign'
+                ? { LED: 1 }
+                : kind === 'windows'
+                  ? { WINDOWS: 1 }
+                  : {}),
+          }
         : kind === 'flat'
           ? {}
           : {
               SURFACE: 1,
+              ...(kind === 'restaurantGlass' ? { RESTAURANT_GLASS: 1 } : {}),
+              ...(kind === 'steps' ? { STEPS: 1 } : {}),
+              ...(kind === 'tatami' ? { TATAMI: 1 } : {}),
+              ...(kind === 'apron' ? { APRON: 1 } : {}),
               ...(kind === 'truss' ? { TRUSS: 1 } : {}),
               ...(kind === 'aluminum' ? { ALUMINUM: 1 } : {}),
               ...(kind === 'guard' ? { GLASS: 1, GUARD: 1 } : {}),
@@ -473,7 +560,7 @@ export function createRenderer(canvas) {
       if (app.shopTile) app.shopTile.visible = false
       reflected(0, waterRT, water.material, 0)
       const inside = camera.position.x > 13.2 && Math.abs(camera.position.z - 30.5) < 6
-      const shopping = camera.position.y > 6.9 && Math.abs(camera.position.x) > 8.5
+      const shopping = camera.position.y > 6.83
       const height = shopping ? 5.72 : inside ? 2.025 : 1.35
       reflected(height, floorRT, paving, height + 0.019)
       if (app.shopTile) app.shopTile.visible = true

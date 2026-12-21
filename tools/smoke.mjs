@@ -8,7 +8,7 @@ const browser = await chromium.launch({
 })
 const errors = []
 const url = process.env.BASE_URL || 'http://localhost:5173/'
-async function openPage(settings) {
+async function openPage(settings, query = '') {
   const page = await browser.newPage(settings)
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
@@ -17,7 +17,7 @@ async function openPage(settings) {
   page.on('response', (r) => {
     if (r.status() >= 400) errors.push(r.url())
   })
-  await page.goto(url)
+  await page.goto(url + query)
   await page.waitForSelector('body.ready', { timeout: 30000 })
   return page
 }
@@ -45,6 +45,26 @@ try {
   assert.equal(await page.locator('#tour').getAttribute('aria-pressed'), 'false')
   await page.keyboard.press('m')
   assert.equal(await page.locator('#sound').getAttribute('aria-pressed'), 'true')
+  await page.keyboard.press('v')
+  const drone = page.locator('#drone')
+  const hover = page.locator('#hover')
+  assert.equal(await drone.getAttribute('aria-pressed'), 'true')
+  await page.keyboard.press('Space')
+  assert.equal(await hover.getAttribute('aria-label'), 'Resume flight')
+  await page.mouse.move(494, 294)
+  await page.mouse.down()
+  await page.mouse.move(760, 354, { steps: 4 })
+  await page.mouse.up()
+  assert.equal(await drone.getAttribute('aria-pressed'), 'true')
+  await page.keyboard.press('Space')
+  assert.equal(await hover.getAttribute('aria-label'), 'Hover')
+  await page.keyboard.press('v')
+  assert.equal(await drone.getAttribute('aria-pressed'), 'false')
+  await page.keyboard.press('h')
+  await page.locator('#fly').click()
+  assert.equal(await drone.getAttribute('aria-pressed'), 'true')
+  await page.keyboard.press('w')
+  assert.equal(await drone.getAttribute('aria-pressed'), 'false')
   await page.keyboard.press('6')
   assert.equal(await page.locator('#notice').textContent(), 'Tonbori Mart')
   await page.keyboard.down('w')
@@ -79,12 +99,49 @@ try {
   await page.keyboard.press('h')
   await page.getByRole('button', { name: 'Tower riverwalk' }).click()
   assert.equal(await page.locator('#notice').textContent(), 'Tower riverwalk')
+  for (const name of ['Curved river overlook', 'Billboard corner']) {
+    await page.keyboard.press('h')
+    await page.getByRole('button', { name }).click()
+    assert.equal(await page.locator('#notice').textContent(), name)
+  }
   await page.keyboard.press('4')
   await page.waitForTimeout(200)
   await page.close()
+  const flight = await openPage({ viewport: { width: 800, height: 450 } }, '?capture=1&view=drone')
+  const pose = (t) =>
+    flight.evaluate((time) => {
+      const { camera, draw } = window.test
+      draw(time)
+      return [...camera.position.toArray(), ...camera.rotation.toArray().slice(0, 3), camera.fov]
+    }, t)
+  const opening = await pose(0)
+  const aboveBridge = await pose(10)
+  assert.ok(aboveBridge[1] > opening[1])
+  await flight.keyboard.press('Space')
+  assert.deepEqual(await pose(14), aboveBridge)
+  await flight.keyboard.press('Space')
+  assert.notDeepEqual(await pose(15), aboveBridge)
+  await flight.keyboard.press('7')
+  const shop = await pose(16)
+  await flight.keyboard.press('v')
+  assert.deepEqual(await pose(16), opening)
+  await pose(26)
+  await flight.keyboard.press('Escape')
+  assert.deepEqual(await pose(27), shop)
+  await flight.close()
   const mobile = await openPage({ viewport: { width: 390, height: 846 }, isMobile: true, hasTouch: true })
   await mobile.waitForTimeout(640)
   await mobile.screenshot({ path: 'progress/mobile.jpg', quality: 92 })
+  await mobile.locator('#drone').tap()
+  await mobile.touchscreen.tap(90, 410)
+  await mobile.locator('#hover').tap()
+  assert.equal(await mobile.locator('#hover').getAttribute('aria-label'), 'Resume flight')
+  await mobile.screenshot({ path: 'progress/drone-mobile.jpg', quality: 92 })
+  await mobile.locator('#drone').tap()
+  assert.equal(await mobile.locator('#tour').isVisible(), true)
+  await mobile.setViewportSize({ width: 320, height: 640 })
+  assert.ok(await mobile.locator('nav').evaluate((nav) => nav.getBoundingClientRect().right <= innerWidth))
+  await mobile.setViewportSize({ width: 390, height: 846 })
   await mobile.locator('#help').tap()
   assert.equal(await mobile.locator('dialog').isVisible(), true)
   await mobile.screenshot({ path: 'progress/mobile-places.jpg', quality: 90 })
@@ -111,7 +168,7 @@ try {
   await touch('touchEnd', [])
   assert.equal(await mobile.locator('#stick').isVisible(), false)
   assert.deepEqual(errors, [])
-  console.log('Desktop, keyboard, sound, guided mode and mobile checks passed.')
+  console.log('Desktop, keyboard, sound, guided walk, drone flight and mobile checks passed.')
 } finally {
   await browser.close()
 }

@@ -2,7 +2,7 @@
 
 A first-person Three.js walk along roughly 190 metres of Osaka’s Dōtonbori canal. Walk onto the river decks, cross Ebisubashi to the covered shopping streets, or step inside Tonbori Mart beneath the Glico sign.
 
-![The opening view across the canal toward Ebisubashi and the illuminated signs](progress/updated-0.jpg)
+![The opening view across the canal toward Ebisubashi and the illuminated signs](progress/bridgeNew-0.jpg)
 
 ## Start the walk
 
@@ -15,11 +15,19 @@ npm ci
 npm run dev
 ```
 
+**Fly the canal** — Open the [drone flight](http://localhost:5173/?view=drone), press **V** or tap the drone icon. The 68-second loop climbs over Ebisubashi, sweeps past the gondolas at Ebisu Tower and returns low over the water. Turn on sound with **M** to hear the boat pass beneath you.
+
+![The drone approaching Ebisubashi with the river cruise below the Glico sign](progress/drone-2.jpg)
+
+Drag or swipe to look around. In flight the camera eases back to its original heading. Press **Space** or tap pause to hover and hold the view while the city keeps moving. Tap the scene to bring the controls back. Press **V** or tap the drone icon again to return to where you left the walk.
+
+**Walk the curved bridge** — Press **H** and choose [Curved river overlook](http://localhost:5173/?view=29) or [Billboard corner](http://localhost:5173/?view=30). From the overlook, face the Glico runner, then follow the rail to the left to reach the plaza. The other direction leads to a stair landing. Press **T** to see the approach on the guided walk.
+
 **Explore the architecture** — Press **H** for [Canal façades](http://localhost:5173/?view=24). Stand by the railing and move sideways to see the recesses around the arched windows and fire stairs. The [Shinsaibashi-suji](http://localhost:5173/?view=22) and [Ebisubashi-suji](http://localhost:5173/?view=23) views face away from the river. Hold **W** to walk under either gate. Each approach extends about 35 metres beyond the bridge. The street continues as scenery past the walk limit. The side shops have window displays and remain closed to entry.
 
 **Watch Ebisu Tower** — Press **4** to see the station across the river. Press **H** for [Tower riverwalk](http://localhost:5173/?view=28), [Tower panorama](http://localhost:5173/?view=27) or [Follow a gondola](http://localhost:5173/?view=26). The camera follows an occupied cabin from outside. Walk or drag to return to the lower promenade below the wheel.
 
-**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 698 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
+**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 722 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
 
 Open [the river](http://localhost:5173/) or [the shop entrance](http://localhost:5173/?view=6). To try the store, press **6**, switch on sound with **M** and hold **W**. The doors slide apart, the chime plays, and the river sounds fade as you walk inside. Turn around between the shelves to see the canal through the glass.
 
@@ -33,6 +41,8 @@ For the restaurant row, start at the [takoyaki stand](http://localhost:5173/?vie
 | Arrow keys | Walk forward or back and turn |
 | Shift | Walk faster |
 | T | Start or stop the guided walk |
+| V | Start the drone flight or return to the walk |
+| Space | Hover or resume flying |
 | M | Toggle ambient sound and footsteps |
 | H | Show controls and viewpoints |
 | B | Cycle through the nine shop views on both banks |
@@ -45,19 +55,41 @@ On a touchscreen, drag on the left to walk and swipe on the right to look. Tap t
 
 ## How the scene was built
 
+### Set the drone route
+
+[drone.js](src/drone.js) defines position in metres and camera heading and tilt in degrees at two-second intervals. A periodic cubic B-spline blends these control points, keeping the camera moving smoothly through both turns and the end of the loop. Heading winds through a full revolution. The camera banks by up to four degrees on turns, or stays level when reduced motion is enabled. [player.js](src/player.js) keeps the flight timer and look direction separate from the walking position and city clock.
+
+To adjust framing, edit the nearby control points and render stills with the command below. The numbers are seconds into the flight. Run `npm test` to check clearance, speed and the loop after editing the route.
+
+```sh
+W=1440 H=810 npm run capture -- --drone 2 8 16 38
+```
+
 ### Match the photographs at walking height
 
 The photos in [picture_assets](picture_assets/) guided the skyline, bridge curvature, sign proportions and lantern spacing. The dimensions are estimates. The scene uses metres, with **Y** up, **Z** along the canal and **X** across it. The camera sits 1.68 metres above the current walking surface. The lower path, upper promenade and bridge deck are at 1.35, 2.01 and 5.71 metres above the water.
 
-Three photographs also supply artwork for the landmark signs. [city.js](src/city.js) specifies each display’s size, position and four source corners in pixels. [builder.js](src/builder.js) maps those corners to a rectangular panel and subdivides angled crops to correct for perspective. That lets each billboard keep its shape while the player moves past it.
+### Rebuild the illuminated signs
 
-To replace a sign, register the image in `builder.js`, find the corresponding `billboard` call in `city.js` and record the source corners clockwise from the top left. Check the lettering head-on, then compare the skyline from viewpoint 1. Keep the original image resolution or update the pixel coordinates.
+![The billboard wall and three dining floors viewed from Ebisubashi](progress/bridgeNew-29.jpg)
+
+The old Glico panel stretched a crop roughly 150 pixels wide over nearly 11 metres. The [night photographs from the bridge](https://www.cool3c.com/article/105183) and [river views on 4travel](https://4travel.jp/dm_shisetsu/10005129) help check the proportions and light. The sim follows the advertising mix in the [local river photograph](picture_assets/dotonburi.jpg), with some creative substitutions. The artwork is reconstructed and the advertisements change over time.
+
+- [city.js](src/city.js) places the displays. [builder.js](src/builder.js) loads five dedicated PNGs and the 3584 × 3584 sheet drawn by [billboard-art.mjs](tools/billboard-art.mjs). The new Glico print is 887 × 1774. The hanging banner has its own brackets and sits in front of the runner.
+- [renderer.js](src/renderer.js) spaces the LED rows and cabinet seams in metres. Screen-space derivatives fade the rows when they become smaller than a pixel. Mipmaps and anisotropic filtering keep oblique views legible. The same displays appear in the water and the reflected views used for the railings.
+- [corner.js](src/corner.js) bends the Asahi artwork around both corners and builds three dining floors with screens, pendant lights, chairs and animated diners. These upper floors are scenery. [octopus.js](src/octopus.js) sweeps eight tapered arms and places rings along the curves above the takoyaki stand.
+
+To change a display, register it in the `displays` array in `builder.js`. Use a full print or specify the four source corners clockwise from the top left in `city.js`. Run `node tools/billboard-art.mjs` for the secondary signs and `npm run letters -- --type` for the 4096 × 4096 tenant lettering. The latter uses a 2048-unit design grid so the smaller signs and boat lettering keep their UVs.
 
 ### Give the waterfront physical depth
 
 [The Blender script](tools/model.py) constructs the curved bridge structure, liferings, paper lanterns and sightseeing boat. It exports named, vertex-colored meshes to `public/models/river.glb`. Three.js reuses repeated objects through instancing and combines static geometry by material to reduce draw calls.
 
-[walk.js](src/walk.js) builds the paths, rails and stairs. [route.js](src/route.js) uses the current floor height to distinguish walking beneath the bridge from crossing it. Movement is split into steps of at most 8 cm, with X and Z checked separately so the player can slide along a railing. When changing the bridge profile, keep the two `edge` functions in the Blender script and route code in sync.
+![The circular plaza, opposing curved walks and half-landings seen from above](progress/bridgeNew-0,32,12,0,-1.239.jpg)
+
+[Osaka City](https://www.city.osaka.lg.jp/kensetsu/page/0000021695.html) gives the bridge width as 11 to 18 metres. The [overhead and side photographs of the completed crossing on page 4](https://www.kandoken.jp/pdf/H19_1.pdf#page=4) show the round plaza, radial paving and two curved approaches. The model uses an 18-metre circle joined to an 11-metre street. The outer slopes, stair landings and apron heights are estimates fitted to the sim’s existing promenades.
+
+[bridge-layout.js](src/bridge-layout.js) supplies the boundaries and elevations to [bridge.js](src/bridge.js), the railing profiles, pedestrians and player movement. The two approaches use the same curve rotated by half a turn. Distance along that curve controls the stone joints, metal blades and the four characters on the illuminated fascia. [route.js](src/route.js) distinguishes crossing the bridge from walking under it using the current floor height. Movement is split into steps of at most 8 cm. If you change the plaza radius, update the Blender profile and the paving shader too, then run `npm run models` and `npm test`.
 
 ### Compare the streets with reference photographs
 
@@ -78,7 +110,7 @@ To adjust the lookouts, edit `landings` in [route.js](src/route.js). Each triple
 
 ### Inspect the bridge and river railings
 
-Press **H** and choose [Bridge railing](http://localhost:5173/?view=25). Sidestep along the bridge to see the signs reflected in the rounded stone. The [Ebisubashi cleanup photographs](https://ebisubashi-magazine.com/en/ebisubashi-taiken-clean-2020/) and the [canal view](picture_assets/Osaka_Dotonbori_Ebisu_Bridge.jpg) guided the stone joints and flared metal uprights. The simulation combines the cap and grille into one slim railing to keep the river visible.
+Press **H** and choose [Bridge railing](http://localhost:5173/?view=25). Sidestep along the bridge to see the signs reflected in the rounded stone. The [Ebisubashi cleanup photographs](https://ebisubashi-magazine.com/en/ebisubashi-taiken-clean-2020/) and the [canal view](picture_assets/Osaka_Dotonbori_Ebisu_Bridge.jpg) guided the stone joints and flared metal uprights. Each side has a railing on the main plaza and another on the outer ramp.
 
 ![Granite cap with recessed joints above brushed metal uprights on Ebisubashi](progress/newrail-24.jpg)
 
@@ -154,7 +186,7 @@ To move a shelf, edit its row in `shelves` in `shop-layout.js`. The fields are X
 
 ![People crossing Ebisubashi in both directions](progress/crowd-18.jpg)
 
-The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 116 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The shopping streets add 42 walkers and 18 people browsing the windows. The Ferris wheel carries 64 riders. The three visitors at Tonbori Mart bring the total to 698.
+The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 116 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The shopping streets add 42 walkers and 18 people browsing the windows. The Ferris wheel carries 64 riders. The three visitors at Tonbori Mart and 24 diners above the Asahi corner shop bring the total to 722.
 
 1. **Prepare the bodies.** [crowd.py](tools/crowd.py) uses Blender to simplify the textured figures at three detail levels. It fits a 15-joint skeleton, smooths weights along connected surfaces and writes an embedded texture per character. For example, the commuter’s case shares a seam with his trousers in the source. Separating that seam lets the case follow the wrist while the thigh moves freely.
 2. **Vary each appearance.** [crowd.js](src/crowd.js) seeds the cast, proportions, coat and trouser dyes, fabric patterns and timing. The material keeps the original texture detail under the dye. Each mesh and detail level shares a draw call. One floating-point texture holds the joint matrices for all actors, so reflected views get the same pose as the main camera.
@@ -181,7 +213,7 @@ The optional figures shown below use textured [3DPEOPLE models](https://3dpeople
 
 ## Visual review
 
-An independent critic compared the [first render](progress/view-0.jpg), [second pass](progress/second--7.47,3.03,51,.465,.218.jpg) and [current view](progress/updated-0.jpg) with [the reference photo](picture_assets/dotonburi.jpg). Adjustments included the camera angle, highlight brightness, reflection sampling, bridge lights and crowd placement. Review from the [bridge](progress/final-1.jpg), [lantern walk](progress/final-2.jpg), [tower](progress/final-3.jpg) and [shop promenade](progress/final-4.jpg) helped catch intersections hidden from the opening angle.
+An independent critic compared the [first render](progress/view-0.jpg), [second pass](progress/second--7.47,3.03,51,.465,.218.jpg) and [earlier street study](progress/updated-0.jpg) with [the reference photo](picture_assets/dotonburi.jpg). Adjustments included the camera angle, highlight brightness, reflection sampling, bridge lights and crowd placement. Review from the [bridge](progress/final-1.jpg), [lantern walk](progress/final-2.jpg), [tower](progress/final-3.jpg) and [shop promenade](progress/final-4.jpg) helped catch intersections hidden from the opening angle.
 
 The shop review caught a register stand covering the screen, shelf signs in the wrong places, washed-out clothing and a heavy shadow between the shopper’s shoes. When reviewing changes, inspect the checkout at eye level and from the side, then walk back through the doors to check the moving glass and the view of the river.
 
@@ -195,12 +227,14 @@ With the dev server on port 5173, run these in a second terminal. Set `CHROME` t
 
 | Command | What it checks or produces |
 | --- | --- |
-| `npm run smoke` | Desktop, keyboard, tour, sound and emulated touch controls |
+| `npm run smoke` | Desktop, keyboard, guided walk, drone hover and return, sound and emulated touch controls |
 | `node tools/check-store.mjs` | Three rigged visitors or the optional mesh triangle counts, door and glass alignment, entry and exit |
 | `node tools/check-crowd.mjs` | Validate model batches, nine animated actions, shop occupancy and passenger positions relative to the boat |
 | `node tools/check-fronts.mjs` | Render all 61 rooms, check geometry and detail switching, and cycle all nine shop views |
 | `VIEWS=t,6,7,8,9 node tools/benchmark.mjs` | Frame times at a 1920 × 1080 viewport along the tour and at the store |
 | `TAG=review W=1440 H=900 npm run capture -- 0 5 6 7 8` | River and store stills in `progress/`. Capture indices start at zero, so index 5 corresponds to key 6 |
+| `npm run film -- --drone` | One continuous 68-second flight in `progress/Drone.mp4` at 1600 × 900, 24 fps, without audio |
+| `npm run film -- --bridge` | Silent 31-second preview of the billboards, octopus, plaza and curved paths in `progress/Bridge.mp4` |
 | `npm run film -- --gondolas` | Silent 24-second tour of the station, turning bench and ascent in `progress/Gondolas.mp4` |
 | `npm run film -- --rails` | Silent 18.5-second close-up tour of the bridge, stair rails and river decks in `progress/Railings.mp4` |
 | `npm run film -- --streets` | Silent 33.5-second walkthrough of the decks, façades and both shopping streets in `progress/Streets.mp4` |
@@ -224,6 +258,17 @@ For the six railing comparisons, use `node tools/compare-streets.mjs --rails --v
 
 For Ebisu Tower, set `VIEWS` with `node tools/compare-streets.mjs --gondolas --views` and capture at `W=1060 H=662 T=0` with tags `oldpods` and `pods`. Run `node tools/compare-streets.mjs --gondolas` to write `progress/Gondolas.html`. Capture indices 25 and 26 give the follow and panorama stills.
 
+For the bridge comparison, use these eight fixed cameras. Save the first set with `TAG=bridgeOld` on the earlier scene and the second with `TAG=bridgeNew` on the updated scene. Keep the camera list from this revision for both runs. The viewer embeds these captures and two local photo comparisons in `progress/Bridge.html`. The elevated photo comparison uses a separate 39.5° camera and starts with the boat in view.
+
+```sh
+VIEWS=$(node tools/compare-streets.mjs --bridge --views)
+TAG=bridgeOld T=9 W=1152 H=720 npm run capture -- $VIEWS
+# After updating the scene
+TAG=bridgeNew T=9 W=1152 H=720 npm run capture -- $VIEWS
+TAG=match T=0 W=1152 H=720 node tools/capture.mjs -12.6,7.37,51,.565,.018,39.5
+node tools/compare-streets.mjs --bridge
+```
+
 For the station comparison, run the following commands with the dev server running. Capture the earlier scene using the same camera settings and the tag `oldTower` before capturing the updated scene. The wide shot uses capture index 27, which corresponds to viewpoint 28 in the URL.
 
 ```sh
@@ -237,7 +282,7 @@ The slider opens from `progress/Tower.html` and the 23.5-second walkthrough is s
 
 Video capture uses GStreamer with JPEG decoding and x264 encoding. The local videos, temporary captures, `dist/` and standalone HTML are generated outputs. Git retains the source assets and selected review stills.
 
-Use `npm run build` for a web build in `dist/`. For a single offline file, [the standalone packer](tools/standalone.mjs) runs after the build and embeds the JavaScript, CSS, photographs, textures and models. To build and check that file from the project root, run the following in a POSIX shell.
+Use `npm run build` for a web build in `dist/`. For a single offline file, [the standalone packer](tools/standalone.mjs) runs after the build and embeds the JavaScript, CSS, textures and models. To build and check that file from the project root, run the following in a POSIX shell.
 
 ```sh
 npm run standalone
@@ -251,7 +296,7 @@ BASE_URL="file://$PWD/Dotonbori.html" node tools/check-crowd.mjs
 
 - **Waterfront meshes** — `npm run models` runs Blender in the background and rewrites `public/models/river.glb`. The scripts were tested with Blender 5.2.
 - **Lettering** — `npm run letters` uses Chromium and the host’s Japanese fonts to bake `type.png`, `retail.png` and `venues.png`. Run `node tools/street-art.mjs` to regenerate the gate lettering, shop and directory signs, rail banners and Ebisu Tower signs in `street.png`. Install Noto Sans CJK JP and Noto Serif CJK JP before regenerating them.
-- **Image textures** — The built-in image generation tool supplied thirteen source images, including the storefronts, kitchen walls, staff, menu photographs, product labels and posters. [The prompt log](tools/texture-prompts.md) records the filenames and prompts. If you regenerate a sheet, check its cell boundaries against the crop coordinates in the source. The tracked PNGs preserve the working layout. The old staff and pedestrian sheets are unused and omitted from the offline file.
+- **Image textures** — The built-in image generation tool supplied the main billboard prints and other source images, including the storefronts, kitchen walls, staff, menu photographs, product labels and posters. [The prompt log](tools/texture-prompts.md) records the filenames and prompts. If you regenerate a sheet, check its cell boundaries against the crop coordinates in the source. The tracked PNGs preserve the working layout. The old staff and pedestrian sheets are unused and omitted from the offline file.
 - **Optional people** — Check the [3DPEOPLE terms](https://3dpeople.com/en/terms-and-conditions/) and obtain any required permissions before adapting the models. Obtain the three original ZIP packages separately. Place them outside the repository in one directory with `Juliette`, `Camilo` and `Vivian` in the respective filenames, preserving capitalization. Replace the final argument below with that directory.
 
 ```sh

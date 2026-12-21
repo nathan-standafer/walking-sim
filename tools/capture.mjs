@@ -9,20 +9,21 @@ try {
   const page = await browser.newPage({ viewport: { width, height } })
   page.on('console', (m) => console.log(m.text()))
   page.on('pageerror', (m) => console.error(m))
-  await page.goto('http://localhost:5173/?capture=1')
+  const drone = process.argv[2] === '--drone'
+  await page.goto('http://localhost:5173/?capture=1' + (drone ? '&view=drone' : ''))
   await page.waitForFunction(() => window.test, undefined, { timeout: 45000 })
-  for (const v of process.argv.slice(2)) {
+  for (const v of process.argv.slice(drone ? 3 : 2)) {
     console.time(v)
-    const view = v.includes(',') ? v.split(',').map(Number) : Number(v)
+    const view = drone ? null : v.includes(',') ? v.split(',').map(Number) : Number(v)
     await page.evaluate(
       ([v, t]) => {
-        window.test.setView(v)
+        if (v !== null) window.test.setView(v)
         window.test.draw(t)
       },
-      [view, Number(process.env.T || 0)]
+      [view, Number(drone ? v : process.env.T || 0)]
     )
     await page.screenshot({
-      path: 'progress/' + (process.env.TAG || 'mart') + '-' + v + '.jpg',
+      path: 'progress/' + (process.env.TAG || (drone ? 'drone' : 'mart')) + '-' + v + '.jpg',
       quality: 94,
       timeout: 60000,
     })

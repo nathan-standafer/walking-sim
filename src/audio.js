@@ -87,14 +87,18 @@ export function soundscape(shopfronts) {
         atDoor = true
       }
       if (proximity > 2.38) atDoor = false
-      smooth(outside.gain, 1 - shop * 0.93)
+      const height = player.altitude ?? 0
+      smooth(outside.gain, (1 - shop * 0.93) / (1 + height * 0.032))
       smooth(cooler.g, shop * 0.014)
       smooth(fan.g, shop * 0.057)
       smooth(shoe.f, 1840 + shop * 880)
-      const d = Math.hypot(player.x - b.x, player.z - b.z),
+      const d = Math.hypot(player.x - b.x, player.z - b.z, height),
         m = 1 / (1 + d * d * 0.009)
       const under = player.h < 2 && Math.abs(player.z) < 6
-      const side = -Math.sign(player.x) * Math.cos(player.yaw)
+      // In flight the boat can cross directly underneath the listener.
+      const side = height
+        ? ((b.x - player.x) * Math.cos(player.yaw) + (b.z - player.z) * Math.sin(player.yaw)) / d
+        : -Math.sign(player.x) * Math.cos(player.yaw)
       // Pan the hotplate hiss towards the nearest kitchen. Glass attenuates
       // the grills inside restaurants more than the open takeaway windows.
       let loudest = 0,

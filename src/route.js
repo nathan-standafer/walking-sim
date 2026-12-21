@@ -1,3 +1,4 @@
+import { bridgeFloor, rampHeight, stairHeight } from './bridge-layout.js'
 import { martFloor, occupied } from './shop-layout.js'
 // Coordinates shared by the architecture, collision checks and camera.
 // The deck and the low path overlap, so height also identifies the current floor.
@@ -33,7 +34,6 @@ export function quay(side, z) {
   return 7.5
 }
 export const planters = [-91, -75, -35, -19, 18, 25, 35, 56, 69]
-export const edge = (x) => 5.5 + 1.35 * Math.max(0, 1 - (x / 11.5) ** 2)
 export const shopViews = [
   { name: 'Takoyaki stand', x: 11.41, z: 39.2, h: 2.01, yaw: 1.967, pitch: -0.054 },
   { name: 'Sushi counter', x: 11.31, z: 22.95, h: 2.01, yaw: 1.276, pitch: -0.023 },
@@ -47,7 +47,7 @@ export const shopViews = [
 ]
 export const views = [
   { name: 'Glico lights', x: -7.47, z: 51, h: 1.35, yaw: 0.465, pitch: 0.268 },
-  { name: 'Ebisubashi', x: 0, z: -6.43, h: 5.71, yaw: 0, pitch: -0.106 },
+  { name: 'Ebisubashi', x: 0, z: -8.53, h: 5.71, yaw: 0, pitch: -0.106 },
   { name: 'Lantern walk', x: -8.63, z: -22, h: 1.35, yaw: -0.33, pitch: 0.1 },
   { name: 'Ebisu Tower', x: 8.33, z: -67, h: 1.35, yaw: -2.18, pitch: 0.48 },
   { name: 'Riverside shops', x: 11.89, z: 21, h: 2.01, yaw: 2.88, pitch: 0.075 },
@@ -62,10 +62,12 @@ export const views = [
   { name: 'Shinsaibashi-suji', x: -10.35, z: 0.14, h: 5.71, yaw: -1.56, pitch: 0.105 },
   { name: 'Ebisubashi-suji', x: 11.25, z: -0.32, h: 5.71, yaw: 1.546, pitch: 0.084 },
   { name: 'Canal façades', x: -8.41, z: -59, h: 1.35, yaw: 1.27, pitch: 0.31 },
-  { name: 'Bridge railing', x: 0, z: -5.91, h: 5.71, yaw: 1.16, pitch: -0.56 },
+  { name: 'Bridge railing', x: 0, z: -8.06, h: 5.71, yaw: 1.16, pitch: -0.56 },
   { name: 'Follow a gondola', x: -7.22, z: -52.21, h: 1.35, yaw: -1.57, pitch: 0.943, follow: true },
   { name: 'Tower panorama', x: 8.51, z: -94.9, h: 1.35, yaw: -2.66, pitch: 0.542 },
   { name: 'Tower riverwalk', x: 7.49, z: -71.23, h: 1.35, yaw: -2.432, pitch: 0.59, fov: 92 },
+  { name: 'Curved river overlook', x: -0.75, z: 10.48, h: rampHeight(-0.75), yaw: 2.18, pitch: 0.335 },
+  { name: 'Billboard corner', x: -5.5, z: 3.51, h: 5.71, yaw: 2.17, pitch: 0.46 },
 ]
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export const modAngle = (v) => Math.atan2(Math.sin(v), Math.cos(v))
@@ -74,11 +76,14 @@ export function floorAt(x, z, h) {
   const X = Math.abs(x),
     Z = Math.abs(z)
   if (h > 4.3 && X >= 14.05 && X < arcadeLimit && Z < arcadeWidth - 1.06) return 5.71
-  if (h > 4.3 && X < 14.05 && Z < edge(X) - 0.27) return 5.71
+  if (h > 4.3 && X < 14.05) {
+    const level = bridgeFloor(x, z)
+    if (level !== null) return level
+  }
   // Ground-level passages between the rear of the stairs and the restaurants.
   if (h < 2.15 && Z < 16.75 && X <= 14.23 && X > (Z < 5.07 ? 12.84 : Z < 13.05 ? 13.58 : 13.45)) return 2.01
   if (X > 10.8 && X < 12.91 && Z >= 4.9 && Z < 13.1) {
-    return 2.01 + 3.7 * clamp((13 - Z) / 7.49, 0, 1)
+    return stairHeight(Z, x * z < 0)
   }
   if (z > 80 || z < -111) return null
   if (X >= 6.35 && X >= quay(Math.sign(x), z) + 0.31 && X < (Z < 5.4 ? 9.38 : 9.9)) return 1.35
@@ -130,11 +135,20 @@ export const tour = [
   [-8.61, 15, -1.12, -0.13],
   [-12.32, 15, -1.23, 0.04],
   [-12.32, 13, 0.02, 0.29],
-  [-12.13, 6, 0.24, 0.18],
-  [-12.06, 3.64, 1.58, 0.03],
-  [-5, 3.74, 2.26, 0.16],
-  [0, 3.81, 2.84, 0.05],
-  [0, -6.27, 0, -0.104],
+  // Follow the curved approach and look across to the illuminated screens.
+  [-12.13, 8.21, 0.79, -0.07],
+  [-9.17, 8.14, 1.49, 0.03],
+  [-6.8, 7.82, 1.71, 0.23],
+  [-5.03, 8.35, 1.87, 0.308],
+  [-3.13, 9.21, 2.14, 0.34],
+  [-0.27, 10.13, 2.23, 0.33],
+  [2.18, 9.55, 2.016, 0.37],
+  [4.49, 8.54, 1.65, 0.24],
+  [6.62, 7.29, 1.01, 0.06],
+  [8.55, 6.18, 0.329, -0.067],
+  [8.57, 3.32, -0.97, 0.04],
+  [0, 0.23, -1.57, 0.035],
+  [0, -8.47, 0, -0.104],
   [1.46, -3.45, -0.12, 0.035],
   [11.89, -3.83, 0.12, -0.26],
   [11.89, -13, -0.52, -0.23],

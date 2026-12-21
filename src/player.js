@@ -1,6 +1,7 @@
 import { ascendingCar, gondolaPose } from './ebisu.js'
 import { clamp, move, views, shopViews, tour, modAngle } from './route.js'
 import { soundscape } from './audio.js'
+import { flightPose } from './drone.js'
 
 const el = (q) => document.querySelector(q)
 export function player(canvas, camera, shopfronts, occupiedCars) {
@@ -19,6 +20,7 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
     walkSpeed = 0,
     eye = 3.03
   let following,
+    flight,
     clock = 0
   let guide = null,
     audio,
@@ -45,6 +47,21 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
   }
   function setView(index, quiet = false) {
     stop()
+    if (index === 'drone') {
+      release()
+      if (dialog.open) dialog.close()
+      flight = { elapsed: 0, paused: false, pan: 0, tilt: 0, lastLook: 0 }
+      flightControls()
+      aimDrone(0)
+      hide()
+      if (!quiet)
+        tell(
+          matchMedia('(pointer:coarse)').matches
+            ? 'Swipe to look · Tap for controls'
+            : 'Drone flight · Space to hover'
+        )
+      return
+    }
     nextShop = !shopViews.includes(views[index]) ? 0 : (index - firstShop + 1) % shopViews.length
     const { follow, fov, ...view } = views[index]
     camera.userData.fov = fov
@@ -69,6 +86,14 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
     place()
   }
   function stop() {
+    if (flight) {
+      flight = undefined
+      flightControls()
+      el('#notice').classList.remove('show')
+      camera.fov = camera.userData.fov ?? (camera.aspect < 1 ? 78 : 65)
+      camera.updateProjectionMatrix()
+      place()
+    }
     if (following !== undefined) {
       following = undefined
       el('#notice').classList.remove('show')
@@ -77,6 +102,32 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
     guide = null
     el('#tour').setAttribute('aria-pressed', false)
     el('#tour path').setAttribute('d', 'M6 4 20 12 6 20Z')
+  }
+  function flightControls() {
+    document.body.classList.toggle('flying', !!flight)
+    el('#drone').setAttribute('aria-pressed', !!flight)
+    el('#drone').title = flight ? 'Return to walk (V)' : 'Drone flight (V)'
+    el('#fly span').textContent = flight ? 'End drone flight' : 'Drone flight'
+    el('#resume').textContent = flight ? 'Back to drone' : 'Resume walk'
+    const label = flight?.paused ? 'Resume flight' : 'Hover'
+    el('#hover').title = label + ' (Space)'
+    el('#hover').setAttribute('aria-label', label)
+    el('#hover path').setAttribute('d', flight?.paused ? 'M6 4 20 12 6 20Z' : 'M8 5V19M16 5V19')
+  }
+  function fly() {
+    if (!flight) return setView('drone')
+    if (dialog.open) dialog.close()
+    stop()
+    reveal()
+    tell('Free walk')
+  }
+  function hover() {
+    if (!flight) return
+    flight.paused = !flight.paused
+    flight.lastLook = clock
+    flightControls()
+    tell(flight.paused ? 'Hovering · Drag to look around' : 'Flight resumed')
+    reveal()
   }
   function guided() {
     if (guide) {
@@ -129,6 +180,9 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
   if (!document.fullscreenEnabled) el('#full').hidden = true
   for (const [name, fn] of Object.entries({
     tour: guided,
+    drone: fly,
+    fly,
+    hover,
     help,
     close: help,
     resume: help,
@@ -141,6 +195,7 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
     }
   }
   const shortcuts = {
+    KeyV: fly,
     KeyT: guided,
     KeyF: full,
     KeyM: toggleSound,
@@ -151,7 +206,13 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const jump = /^Digit[1-9]$/.test(e.code) ? +e.code.slice(5) - 1 : -1
-    if (dialog.open && e.code !== 'KeyH' && e.code !== 'KeyB' && !views[jump]) return
+    if (dialog.open && !['KeyH', 'KeyB', 'KeyV'].includes(e.code) && !views[jump]) return
+    if (flight && e.code === 'Space' && e.target.tagName !== 'BUTTON') {
+      e.preventDefault()
+      if (!e.repeat) hover()
+      return
+    }
+    if (flight && e.code === 'Escape' && !document.pointerLockElement) return fly()
     if (shortcuts[e.code] && !e.repeat) shortcuts[e.code]()
     if (views[jump] && !e.repeat) setView(jump)
     if (/^Key[WASD]$|^Arrow|^Shift/.test(e.code)) {
@@ -183,7 +244,7 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
   })
   canvas.onpointerdown = (e) => {
     if (dialog.open) return
-    if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && !joystick) {
+    if (!flight && e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && !joystick) {
       joystick = { id: e.pointerId, x: e.clientX, y: e.clientY }
       Object.assign(stick.style, { left: e.clientX + 'px', top: e.clientY + 'px', display: 'block' })
       stick.firstElementChild.style.transform = 'none'
@@ -191,7 +252,7 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
       tracking = { id: e.pointerId, x: e.clientX, y: e.clientY }
     }
     if (!document.pointerLockElement) canvas.setPointerCapture(e.pointerId)
-    stop()
+    if (!flight) stop()
     hide()
   }
   canvas.onpointermove = (e) => {
@@ -211,6 +272,12 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
         tracking.y = e.clientY
       }
       const rate = locked ? 0.0021 : 2.72 / Math.max(560, innerWidth)
+      if (flight) {
+        flight.pan = clamp(flight.pan + dx * rate, -Math.PI, Math.PI)
+        flight.tilt = clamp(flight.tilt - dy * rate, -1.55, 1.55)
+        flight.lastLook = clock
+        return
+      }
       if (Math.abs(dx) + Math.abs(dy) > 0) stop()
       p.yaw += dx * rate
       p.pitch = clamp(p.pitch - dy * rate, -1.36, 1.47)
@@ -224,6 +291,7 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
     }
     if (e.pointerId === tracking?.id) {
       tracking = null
+      if (flight) flight.lastLook = clock
       if (e.pointerType === 'touch') reveal()
     }
   }
@@ -232,8 +300,33 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
     else reveal()
     release()
   })
-  function followCar(t) {
+  // Keep the walker's pose independent of the gimbal. Free look holds
+  // while hovering, then eases back to the flight path after release.
+  function aimDrone(dt) {
+    if (!flight.paused && !dialog.open) {
+      flight.elapsed += dt
+      const returnTime = clock - flight.lastLook - 1.1
+      if (!tracking && returnTime > 0) {
+        // Cap the return rate for large pans so a full look back doesn't whip around.
+        const angle = Math.hypot(flight.pan, flight.tilt)
+        const ease = Math.exp(-dt * Math.min(1.8, returnTime * 1.6, 1 / Math.max(0.1, angle)))
+        flight.pan *= ease
+        flight.tilt *= ease
+      }
+    }
+    const { x, y, z, yaw, pitch, roll } = flightPose(flight.elapsed)
+    const fov = camera.aspect < 1 ? 89 : 68
+    if (camera.fov !== fov) {
+      camera.fov = fov
+      camera.updateProjectionMatrix()
+    }
+    camera.position.set(x, y, z)
+    camera.rotation.set(clamp(pitch + flight.tilt, -1.52, 1.52), -yaw - flight.pan, reduced ? 0 : roll, 'YXZ')
+  }
+  function animateCamera(t) {
+    const dt = t - clock
     clock = t
+    if (flight) aimDrone(dt)
     if (following !== undefined) {
       const { x, y, z } = gondolaPose(following, clock)
       const distance = camera.aspect < 1 ? 4.75 / camera.aspect ** 0.74 : 4.25
@@ -247,6 +340,13 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
     camera.rotation.set(p.pitch, -p.yaw, Math.sin(walked * 4.025) * bob * 0.17, 'YXZ')
   }
   function update(dt, t, boat) {
+    if (flight) {
+      if (audible) {
+        const { x, y, z } = camera.position
+        audio.update(t, { x, z, h: y - 1.68, altitude: y, yaw: -camera.rotation.y }, boat.position, 0)
+      }
+      return
+    }
     if (following !== undefined) {
       if (audible) audio.update(t, p, boat.position, 0)
       return
@@ -293,8 +393,9 @@ export function player(canvas, camera, shopfronts, occupiedCars) {
     place()
     if (audible) audio.update(t, p, boat.position, d)
   }
-  const requested = Number(new URLSearchParams(location.search).get('view')) - 1
-  setView(views[requested] ? requested : 0, true)
-  reveal(8500)
-  return { update, setView, p, followCar, stop }
+  const requested = new URLSearchParams(location.search).get('view')
+  const index = Number(requested) - 1
+  setView(requested === 'drone' ? 'drone' : views[index] ? index : 0, true)
+  reveal(flight ? 3500 : 8500)
+  return { update, setView, p, animateCamera, stop }
 }

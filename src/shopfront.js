@@ -2,7 +2,7 @@
 // One indexed mesh per address keeps the depth layers together for culling.
 // All small props are appended after the architecture for distance-based LOD.
 import * as T from 'three'
-import { rgb } from './builder.js'
+import { rgb, artSize } from './builder.js'
 
 export const paint = 0,
   wood = 1,
@@ -175,7 +175,7 @@ export function shopfront(b, unit, depth, warmth) {
   // wraps the artwork around cylindrical or folded surfaces.
   function picture(key, crop, x, y, d, w, h, a = 0, c = white, curve = 0, flip = false) {
     const [left, top, sw, sh] = crop
-    const im = b.maps[key].image
+    const im = artSize(b.maps, key)
     const mat = 10 + textures.indexOf(key),
       color = rgb(c)
     const steps = curve ? 10 : 1

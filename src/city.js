@@ -1,3 +1,4 @@
+import { octopus } from './octopus.js'
 import { parcel, buildUpper, roofSign, serviceWalk } from './architecture.js'
 import { rect, random, pick } from './builder.js'
 const PI = Math.PI
@@ -82,8 +83,7 @@ export function buildCity(b, label) {
       box(s * (x + 18), 14, lot.z, 15, 27 + random() * 18, lot.width, 0x171526)
     }
   }
-  // The landmark block, from the bridge eastwards. UVs are in the original
-  // reference pixels, ordered top left, top right, bottom right, bottom left.
+  // Leave the Asahi corner open for the upper dining rooms.
   for (const [start, end, h] of [
     [0, 6, 23],
     [6, 18, 15],
@@ -96,8 +96,10 @@ export function buildCity(b, label) {
       z = start + w * 0.5
     const bottom = 5.56
     const cut = start === 0 ? 4.35 : 0
-    box(22, (bottom + h) / 2, z + cut * 0.5, 13.76, h - bottom, w - cut - 0.06, 0x26273a)
-    panel(22, 1 + h / 2, end, 13.7, h - 2, 0, 'blocks', rect(1027, 20, 250, 1000), [0.69, 0.74, 0.95])
+    if (start !== 6) {
+      box(22, (bottom + h) / 2, z + cut * 0.5, 13.76, h - bottom, w - cut - 0.06, 0x26273a)
+      panel(22, 1 + h / 2, end, 13.7, h - 2, 0, 'blocks', rect(1027, 20, 250, 1000), [0.69, 0.74, 0.95])
+    }
     shop(1, z, w, pick([2, 3, 4, 5]))
     for (let j = 0; j < 3; j++) {
       box(
@@ -112,46 +114,37 @@ export function buildCity(b, label) {
     }
   }
   billboard(1, 5.16, 1.45, 14.24, 16.46, 'type', label(4), 1.08)
-  billboard(1, 12, 11.86, 10.36, 9.05, 'ebisu', [629, 192, 817, 204, 817, 458, 628, 456], 1.07, 13.33)
-  billboard(1, 12, 11.91, 21.33, 12.66, 'east', [758, 321, 891, 336, 896, 552, 757, 545], 1.04, 13.33)
-  box(19.23, 21.33, 12, 11.7, 12.7, 11.84, 0xba8041)
-  for (let f of [-1, 1]) {
-    panel(
-      19.23,
-      21.33,
-      12 + 6.21 * f,
-      11.7,
-      12.7,
-      f === 1 ? 0 : PI,
-      'east',
-      [668, 431, 756, 324, 756, 548, 674, 606],
-      [1.05, 1, 1]
-    )
-    panel(
-      19.23,
-      10.27,
-      12 + 6.21 * f,
-      11.65,
-      9.1,
-      f === 1 ? 0 : PI,
-      'ebisu',
-      [533, 260, 628, 194, 628, 455, 531, 458]
-    )
-  }
   blade(1, 6, 10.9, 6.87, 1)
-  billboard(1, 21.5, 6.63, 15.31, 19.26, 'east', [888, 312, 955, 264, 972, 723, 900, 723], 0.95)
-  billboard(1, 21.5, 6.46, 29.19, 8.1, 'east', [895, 143, 957, 56, 958, 242, 899, 285], 1.02)
-  billboard(1, 30.5, 10.86, 16.13, 20.43, 'east', [968, 262, 1115, 129, 1165, 700, 989, 715], 0.86)
-  billboard(1, 30.5, 10.54, 29.14, 5.18, 'east', [977, 44, 1085, 0, 1098, 104, 978, 237], 0.91)
-  billboard(1, 41, 9.7, 9.04, 6.52, 'east', [1167, 485, 1368, 410, 1384, 595, 1173, 634], 0.97)
-  billboard(1, 41, 9.7, 15.94, 6.9, 'east', [1147, 299, 1337, 164, 1358, 354, 1164, 447], 1.15)
-  billboard(1, 41, 9.7, 23.38, 7.58, 'east', [1124, 0, 1316, 0, 1329, 120, 1145, 270], 1.02)
-  billboard(1, 50, 7.7, 16.63, 21.7, 'east', [1330, 146, 1425, 48, 1531, 678, 1406, 698], 1.07)
-
+  const print = (x, y, w, h) => rect(x + 4, y + 4, w - 8, h - 8)
+  billboard(1, 21.5, 6.63, 15.31, 19.26, 'milk', null, 1.15)
+  billboard(1, 21.5, 6.46, 29.19, 8.1, 'boards', print(1536, 0, 1024, 1280), 1.08)
+  billboard(1, 30.5, 10.86, 16.13, 20.43, 'sprint', null, 0.984)
+  billboard(1, 30.5, 10.54, 29.14, 5.18, 'boards', print(0, 2224, 1536, 752), 0.98)
+  octopus(b)
+  billboard(1, 41, 9.7, 12.04, 6.52, 'boards', print(0, 0, 1536, 1024), 1.01)
+  billboard(1, 41, 9.7, 18.94, 6.9, 'wind', null, 1.11)
+  billboard(1, 41, 9.7, 26.38, 7.58, 'boards', print(0, 1024, 1536, 1200), 1.04)
+  billboard(1, 50, 7.7, 16.63, 21.7, 'boards', print(2560, 0, 1024, 2880), 1.04)
   for (const z of [25.02, 35.96]) box(14.44, 16.13, z, 0.12, 20.86, 0.12, 0xb9efff, 'flat')
-  billboard(-1, 33.5, 10, 17.61, 13.9, 'east', [5, 5, 196, 0, 165, 311, 6, 127], 0.95)
-  billboard(-1, 16.8, 8.2, 14.22, 15.8, 'east', [199, 233, 263, 256, 233, 545, 151, 527], 1.13)
-  billboard(1, -76.2, 8.86, 14.9, 6.2, 'west', [938, 249, 1111, 211, 1100, 330, 940, 351], 0.99, 14.48)
+  // Suspension battens are slightly proud of the screen, like the trip photo.
+  for (const y of [10.6, 22.39]) {
+    box(14.24, y, 35.05, 0.088, 0.071, 1.44, 0x8a7772, 'steel')
+    for (const z of [34.56, 35.52]) box(14.53, y, z, 0.63, 0.082, 0.072, 0x6d6875, 'steel')
+  }
+  panel(
+    14.23,
+    16.5,
+    35.05,
+    1.14,
+    11.78,
+    -PI / 2,
+    'boards',
+    [1530, 2981, 1530, 3387, 6, 3387, 6, 2981],
+    [0.98, 0.82, 1]
+  )
+  billboard(-1, 33.5, 10, 17.61, 13.9, 'boards', print(1536, 1280, 1024, 1424), 1.11)
+  billboard(-1, 16.8, 8.2, 14.22, 15.8, 'sail', null, 1.1)
+  billboard(1, -76.2, 8.86, 14.9, 6.2, 'boards', print(1536, 2704, 1024, 720), 1.09, 14.48)
   // The station replaces two generic projecting signs.
   random()
   random()

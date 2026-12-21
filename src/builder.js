@@ -1,15 +1,14 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import east from '../picture_assets/dotonburi.jpg'
-import ebisu from '../picture_assets/Osaka_Dotonbori_Ebisu_Bridge.jpg'
-import west from '../picture_assets/osaka-dotonbori-top-restaurants-226213.jpg'
-
+const displays = ['sprint', 'lager', 'boards', 'milk', 'sail', 'wind']
 export const rgb = (c, k = 1) =>
   typeof c === 'number' ? [c >> 16, (c >> 8) & 255, c & 255].map((v) => (v * k) / 255) : c.map((v) => v * k)
 let seed = 117
 export const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
 export const pick = (a) => a[Math.floor(random() * a.length)]
 export const rect = (x, y, w, h) => [x, y, x + w, y, x + w, y + h, x, y + h]
+// Sign crops are expressed on a 2048-unit design grid, even at 2x.
+export const artSize = (maps, key) => (key === 'type' ? { width: 2048, height: 2048 } : maps[key].image)
 export const full = [0, 0, 1, 0, 1, 1, 0, 1]
 // Projective UV mapping for signage photographed from an oblique viewpoint.
 // Tessellate the display plane so that its lettering is undistorted head on.
@@ -31,15 +30,13 @@ const unitBox = new T.BoxGeometry()
 const V = (...xyz) => new T.Vector3(...xyz)
 export async function builder(app) {
   const maps = {
-    east,
-    ebisu,
-    west,
     granite: '/textures/granite_tile_03_diff_1k.jpg',
     handrail: '/textures/fine_grained_wood_col_1k.jpg',
     steelRough: '/textures/Metal010_1K-JPG_Roughness.jpg',
     steelDetail: '/textures/Metal010_1K-JPG_NormalGL.jpg',
   }
   for (const name of [
+    ...displays,
     'blocks',
     'shops',
     'kitchens',
@@ -65,7 +62,7 @@ export async function builder(app) {
   ])
   Object.keys(maps).forEach((k, i) => {
     maps[k] = textures[i]
-    maps[k].anisotropy = 4
+    maps[k].anisotropy = displays.includes(k) || k === 'type' ? 8 : 4
   })
   maps.windows = maps.blocks
   // The convenience store hides its own product batch outside the store.
@@ -125,7 +122,7 @@ export async function builder(app) {
   }
   // Plane faces the viewer standing in the canal. Turn positive around y.
   function panel(x, y, z, w, h, angle, key, source, c = 0xffffff) {
-    const { width, height } = maps[key].image
+    const { width, height } = artSize(maps, key)
     const uv = rectifier(source ?? rect(0, 0, width, height))
     const a = Math.cos(angle) * w,
       b = -Math.sin(angle) * w
@@ -164,7 +161,10 @@ export async function builder(app) {
       g.setIndex(b.ind)
       const mat =
         mats[key] ??
-        app.material(['east', 'ebisu', 'west', 'type', 'street'].includes(key) ? 'sign' : key, maps[key])
+        app.material(
+          displays.includes(key) ? 'display' : ['type', 'street'].includes(key) ? 'sign' : key,
+          maps[key]
+        )
       const mesh = new T.Mesh(g, mat)
       mesh.name = key
       app.scene.add(mesh)

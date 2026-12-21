@@ -53,3 +53,15 @@ Straight front elevation of an original, hand-painted fiberglass architectural r
 ## tools/art/sakura.png (repository root)
 
 Make an original vertical 2 by 3 confectionery advertisement. Use a front-facing print layout with hot pink borders, cream headline area and a magenta footer. Photograph three skewers of pink, ivory and green hanami dango on a lacquer plate with tea and cherry blossoms. Set the headline in raspberry brush lettering reading “大阪で、ひとやすみ”. Use “甘味処 さくら” and “SAKURA • DOTONBORI” for the white footer type. Bake this artwork into the sign atlas with [street-art.mjs](street-art.mjs).
+
+## Billboard prints
+
+The five prompts below summarize the regenerated prints. For the first four, the image inputs were [the river view](../picture_assets/dotonburi.jpg) and [the bridge view](../picture_assets/Osaka_Dotonbori_Ebisu_Bridge.jpg). The images are interpretations of the signs in the trip photos. Each print fills the frame. Lighting, panel seams, LED pitch, mounting hardware and the vertical Glico banner are separate in the renderer.
+
+- **sprint.png** — Restore the upright blue runner billboard as 1 by 2 portrait artwork. Use clean dark blue outlines, the red Glico script, the white victory runner with vertical red グリコ lettering, a red sun, Osaka Castle, green hills and white track lines converging behind the runner. Keep both hands and shoes in frame.
+- **lager.png** — Make a square, front-facing golden beer advertisement. Place a cold silver Asahi can with sharp condensation droplets on ice at lower right. Put a red italic SUPER “DRY” headline on the foam above a field of golden bubbles.
+- **milk.png** — Create a 1 by 3 portrait print. Use a white snowflake emblem and 雪印メグミルク in a blue starry sky over a night photograph of Osaka’s canal with long neon reflections and a low bridge.
+- **wind.png** — Draw the landscape Japanese advertisement beside the runner. Give the green wind god orange hair, a golden bag and white silk. Set かぜに in white above yellow 改源 with a small red star on dark red. Curl cream gusts across the lower third.
+- **sail.png** — Photograph a vintage white yacht with a red sail stripe, from low on the water in golden evening light. Keep the rigging, spray, teak and mountain coastline in focus against a deep blue sky. Fill a tall 1 by 2 print.
+
+[The secondary signs](billboard-art.mjs) are drawn in Chromium. Their text and layout can be changed without regenerating the five prints.
