@@ -31,7 +31,9 @@ Drag or swipe to look around. In flight the camera eases back to its original he
 
 **Watch Ebisu Tower** — Press **4** to see the station across the river. Press **H** for [Tower riverwalk](http://localhost:5173/?view=28), [Tower panorama](http://localhost:5173/?view=27) or [Follow a gondola](http://localhost:5173/?view=26). The camera follows an occupied cabin from outside. Walk or drag to return to the lower promenade below the wheel.
 
-**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 794 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
+**Follow the glass lift** — Press **H** and select [Glass lift](http://localhost:5173/?view=37). The car makes a round trip in 44 seconds. [Tea house](http://localhost:5173/?view=36) looks along the same four buildings from the other end. Choose [Striped awnings](http://localhost:5173/?view=38) or [Whisky bar](http://localhost:5173/?view=39) to see the two additions on the opposite bank.
+
+**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 854 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
 
 Open [the river](http://localhost:5173/) or [the shop entrance](http://localhost:5173/?view=6). To try the store, press **6**, switch on sound with **M** and hold **W**. The doors slide apart, the chime plays, and the river sounds fade as you walk inside. Turn around between the shelves to see the canal through the glass.
 
@@ -117,6 +119,21 @@ Each floor has separate geometry for the near frame, glass and objects behind it
 | [Sailboat corner](progress/blocks-34.jpg) | Bistro with a curved glass bay, copper trim and a roof cap | Kitchens behind recessed windows, service decks, exhaust duct and air conditioners |
 
 The stair treads, rail posts and landings follow one helix. The bistro uses the same radius and angular subdivisions for its curved panes, trim and roof. Each arcade seat shares its position with the cabinet it faces. [crowd-motion.js](src/crowd-motion.js) moves the players’ heads and hands, and [renderer.js](src/renderer.js) animates the screens and shades the glazed brickwork.
+
+### Four neighbours near REGZA and two restaurants across the river
+
+[quayside.js](src/quayside.js) replaces another six sets of window images, including three façades that shared the same purple curtains and lamp. These upper floors are imagined interiors for viewing from outside. The ground-floor shops keep their existing entrances.
+
+![Round café windows, copper eaves, the blue lift and brick arches along one bank](progress/quay-36.jpg)
+
+| View | What to look for |
+| --- | --- |
+| [Tea house](progress/quay-35.jpg) | The café has deep circular openings cast into concrete panels. Curved copper eaves shade the tea house next door. |
+| [Glass lift](progress/quay-36.jpg) | The illuminated cab moves beside recessed offices. The dining hall has brick arches, fanlights and green balconies. |
+| [Striped awnings](progress/quay-37.jpg) | The fabric follows a curved frame with a scalloped edge. Each table has a griddle and a copper exhaust hood. |
+| [Whisky bar](progress/quay-38.jpg) | A wooden lattice frames two double-height lounges with pendant lights, mezzanines and shelves of individual bottles. |
+
+[builder.js](src/builder.js) collects the lift cabin and its lights in two moving meshes. Both follow the same eased motion between four stops. [main.js](src/main.js) positions them before the reflection passes and main render. The shaft, guide rails and landing doors stay fixed. The lift is visible from the walk and drone and has no ride controls.
 
 ### Give the waterfront physical depth
 
@@ -223,7 +240,7 @@ To move a shelf, edit its row in `shelves` in `shop-layout.js`. The fields are X
 
 ![People crossing Ebisubashi in both directions](progress/crowd-18.jpg)
 
-The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 116 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The shopping streets add 42 walkers and 18 people browsing the windows. The Ferris wheel carries 64 riders. There are three visitors at Tonbori Mart, 24 diners above the Asahi corner shop and 32 guests in the upstairs restaurants and karaoke rooms between the main bridge and the wheel. The other six rebuilt façades add 22 diners, 6 cooks and 12 arcade players, bringing the total to 794.
+The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 116 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The shopping streets add 42 walkers and 18 people browsing the windows. The Ferris wheel carries 64 riders. There are three visitors at Tonbori Mart, 24 diners above the Asahi corner shop and 32 guests in the upstairs restaurants and karaoke rooms between the main bridge and the wheel. The second group of six buildings adds 22 diners, 6 cooks and 12 arcade players. The final group adds 56 diners and 4 cooks, bringing the total to 854.
 
 1. **Prepare the bodies.** [crowd.py](tools/crowd.py) uses Blender to simplify the textured figures at three detail levels. It fits a 15-joint skeleton, smooths weights along connected surfaces and writes an embedded texture per character. For example, the commuter’s case shares a seam with his trousers in the source. Separating that seam lets the case follow the wrist while the thigh moves freely.
 2. **Vary each appearance.** [crowd.js](src/crowd.js) seeds the cast, proportions, coat and trouser dyes, fabric patterns and timing. The material keeps the original texture detail under the dye. Each mesh and detail level shares a draw call. One floating-point texture holds the joint matrices for all actors, so reflected views get the same pose as the main camera.
@@ -258,7 +275,7 @@ The crowd review compared opposite sides of the bridge with [the Ebisubashi refe
 
 ## Test and export
 
-Run `npm test` for the stairs, bridge, both arcade approaches, lookout railings, store fixtures, people, gondola motion and viewpoint checks. It checks the GLB rigs, stride continuity, paths and seats, and simulates the guided route at 10, 30, 60 and 120 frames per second.
+Run `npm test` for the stairs, bridge, both arcade approaches, lookout railings, store fixtures, people, canal façades, glass lift, gondola motion and viewpoint checks. It checks the GLB rigs, stride continuity, paths and seats, and simulates the guided route at 10, 30, 60 and 120 frames per second.
 
 With the dev server on port 5173, run these in a second terminal. Set `CHROME` to your Chromium executable if it is outside `/usr/bin/chromium`.
 
@@ -270,6 +287,7 @@ With the dev server on port 5173, run these in a second terminal. Set `CHROME` t
 | `node tools/check-fronts.mjs` | Render all 61 rooms, check geometry and detail switching, and cycle all nine shop views |
 | `VIEWS=t,6,7,8,9 node tools/benchmark.mjs` | Frame times at a 1920 × 1080 viewport along the tour and at the store |
 | `TAG=review W=1440 H=900 npm run capture -- 0 5 6 7 8` | River and store stills in `progress/`. Capture indices start at zero, so index 5 corresponds to key 6 |
+| `npm run film -- --quay` | A 33-second flyby past the café, tea house, moving lift, brick arches, grill and whisky bar in `progress/Quay.mp4` |
 | `npm run film -- --blocks` | A 30-second silent flyby of the hotel, arcade, spiral stair, lantern restaurant, bistro and kitchens in `progress/Blocks.mp4` |
 | `npm run film -- --facades` | A 31-second silent flyby of the six upper façades in `progress/Facades.mp4` |
 | `npm run film -- --drone` | One continuous 68-second flight in `progress/Drone.mp4` at 1600 × 900, 24 fps, without audio |
@@ -316,6 +334,16 @@ TAG=blocksOld W=1280 H=800 T=14 npm run capture -- $VIEWS
 # After updating the scene
 TAG=blocksNew W=1280 H=800 T=14 npm run capture -- $VIEWS
 node tools/compare-streets.mjs --blocks
+```
+
+For the third group, save the ten camera positions from the current comparison script. Capture the earlier scene at commit `b0a730f`, then the updated scene. The matching frames show the lift stopped at the third landing in the new scene. Open `progress/Quay.html` for the interactive comparison.
+
+```sh
+VIEWS=$(node tools/compare-streets.mjs --quay --views)
+TAG=quayOld W=1280 H=800 T=10 npm run capture -- $VIEWS
+# After updating the scene
+TAG=quayNew W=1280 H=800 T=10 npm run capture -- $VIEWS
+node tools/compare-streets.mjs --quay
 ```
 
 For the bridge comparison, use these eight fixed cameras. Save the first set with `TAG=bridgeOld` on the earlier scene and the second with `TAG=bridgeNew` on the updated scene. Keep the camera list from this revision for both runs. The viewer embeds these captures and two local photo comparisons in `progress/Bridge.html`. The elevated photo comparison uses a separate 39.5° camera and starts with the boat in view.

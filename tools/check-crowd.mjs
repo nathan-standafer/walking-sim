@@ -24,6 +24,8 @@ try {
       setView,
     } = window.test
     const scene = boat.parent
+    const lift = scene.getObjectByName('liftCab')
+    const lights = scene.getObjectByName('liftLighting')
     const batches = scene.children.filter((m) => m.geometry?.attributes.actor)
     const interiors = scene.getObjectByName('Gondola interiors')
     const carriage = scene.getObjectByName('Gondola carriers')
@@ -45,7 +47,7 @@ try {
     for (const a of actors) if (a.room !== undefined) rooms.add(a.room)
     for (const view of [
       18, 19, 20, 9, 10, 11, 12, 14, 15, 16, 17, 6, 0, 2, 3, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
-      33, 34,
+      33, 34, 35, 36, 37, 38,
     ]) {
       setView(view)
       for (const t of view === 25
@@ -54,6 +56,8 @@ try {
           ? [30, 33, 39, 45]
           : [0, 0.41, 1.2]) {
         draw(t)
+        if (lift.position.y !== lights.position.y || (t === 24 && lift.position.y < 23))
+          throw new Error('Glass lift or its lights missed the expected position')
         const visible = new Set()
         let aboard = 0
         for (const m of batches) {
@@ -125,13 +129,13 @@ try {
   console.log(stats)
   assert.equal(stats.models, 18)
   assert.equal(stats.batches, stats.models * 3)
-  assert.equal(stats.rooms, 90)
+  assert.equal(stats.rooms, 108)
   assert.equal(stats.passengers, 24)
   assert.equal(stats.wheelRiders, 64)
   assert.equal(stats.street, 213)
   assert.equal(stats.arcade, 60)
-  assert.equal(stats.actions.dine, 283)
-  assert.equal(stats.actions.cook, 105)
+  assert.equal(stats.actions.dine, 339)
+  assert.equal(stats.actions.cook, 109)
   assert.equal(stats.actions.play, 12)
   assert.deepEqual(stats.animated, Object.keys(stats.actions).sort())
   assert.deepEqual(errors, [])

@@ -56,7 +56,8 @@ export function buildCity(b, label, upstairs) {
       if (random() < 0.41)
         blade(
           s,
-          lot.z - lot.width * 0.37,
+          // Keep the projecting sign beside the lift's guide rails.
+          s < 0 && i === 6 ? lot.z - lot.width / 2 + 0.155 : lot.z - lot.width * 0.37,
           9 + random() * 10,
           3.1 + random() * 6.3,
           pick([0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 19, 20, 21, 22, 23]),
@@ -74,7 +75,7 @@ export function buildCity(b, label, upstairs) {
             'type',
             label(idx),
             1.08,
-            Math.min(x - 1.04, 14.08)
+            s < 0 && i === 7 ? 12.91 : Math.min(x - 1.04, 14.08)
           )
       }
       if (random() < 0.35) {

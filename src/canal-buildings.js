@@ -2,6 +2,7 @@ import { rgb, rect } from './builder.js'
 import { label } from './signage.js'
 import { centre } from './ebisu.js'
 import { hotel, games, stairKitchen, lanternHouse, bistro, kitchens } from './river-blocks.js'
+import { moonCafe, teaHouse, liftTower, brickHall, grill, whiskyBar } from './quayside.js'
 
 const base = 5.75
 const iron = 0x332f39,
@@ -195,6 +196,7 @@ function frontage(b, lot, upstairs) {
     table,
     seated,
     cook,
+    moveBatch: b.moveBatch,
     half,
     end,
     width,
@@ -221,12 +223,24 @@ const restaurants = {
   [-3]: timber,
   [-4]: gardens,
   [-5]: karaoke,
+  [-6]: whiskyBar,
   [-8]: stairKitchen,
   [-9]: lanternHouse,
+  6: grill,
   8: hotel,
   9: games,
 }
-const wheelBank = { [-2]: arcade, [-4]: offices, [-5]: service, 1: bistro, 2: kitchens }
+const wheelBank = {
+  [-2]: arcade,
+  [-4]: offices,
+  [-5]: service,
+  1: bistro,
+  2: kitchens,
+  4: moonCafe,
+  5: teaHouse,
+  6: liftTower,
+  7: brickHall,
+}
 
 function timber(r) {
   const {

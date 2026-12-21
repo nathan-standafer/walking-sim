@@ -73,6 +73,17 @@ export async function builder(app) {
   const batches = {},
     instances = {}
   const mats = { ground: app.paving }
+  // A moving assembly gets its own batch per material. Move each mesh
+  // once before rendering so the mirrored cameras see the same transform.
+  const motion = new Map()
+  const updates = []
+  function moveBatch(key, kind, update) {
+    mats[key] = app.material(kind)
+    motion.set(key, update)
+  }
+  function update(t) {
+    for (const step of updates) step(t)
+  }
   const batch = (key) => (batches[key] ??= { pos: [], col: [], uv: [], ind: [] })
   function quad(points, c, type = 'solid', uv = full) {
     const b = batch(type),
@@ -167,6 +178,8 @@ export async function builder(app) {
         )
       const mesh = new T.Mesh(g, mat)
       mesh.name = key
+      const animate = motion.get(key)
+      if (animate) updates.push((t) => animate(mesh, t))
       app.scene.add(mesh)
     }
     const modelMat = app.material('model')
@@ -194,5 +207,5 @@ export async function builder(app) {
     app.scene.add(boat)
     return boat
   }
-  return { box, pole, quad, panel, model, finish, maps, mats, app }
+  return { box, pole, quad, panel, model, moveBatch, update, finish, maps, mats, app }
 }

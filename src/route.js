@@ -73,6 +73,10 @@ export const views = [
   { name: 'Blue bridge', x: -8.1, z: 68.5, h: 1.35, yaw: 2.061, pitch: 0.409, fov: 57 },
   { name: 'Spiral stair', x: -8.21, z: -83, h: 1.35, yaw: 2.068, pitch: 0.317, fov: 50 },
   { name: 'Sailboat corner', x: 7.6, z: 19.31, h: 1.35, yaw: -1.529, pitch: 0.442, fov: 59 },
+  { name: 'Tea house', x: 8.1, z: 36.7, h: 1.35, yaw: -1.917, pitch: 0.399, fov: 55 },
+  { name: 'Glass lift', x: 8.1, z: 68.5, h: 1.35, yaw: -1.258, pitch: 0.476, fov: 55 },
+  { name: 'Striped awnings', x: -8.15, z: 51.31, h: 1.35, yaw: 1.98, pitch: 0.408, fov: 48 },
+  { name: 'Whisky bar', x: -8.05, z: -44.68, h: 1.35, yaw: 1.353, pitch: 0.36, fov: 49 },
 ]
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 export const modAngle = (v) => Math.atan2(Math.sin(v), Math.cos(v))

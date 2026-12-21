@@ -107,6 +107,10 @@ try {
     'Blue bridge',
     'Spiral stair',
     'Sailboat corner',
+    'Tea house',
+    'Glass lift',
+    'Striped awnings',
+    'Whisky bar',
   ]) {
     await page.keyboard.press('h')
     await page.getByRole('button', { name }).click()

@@ -2,8 +2,31 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parcel } from '../src/architecture.js'
 import { canalUpper } from '../src/canal-buildings.js'
+import { liftFloor } from '../src/quayside.js'
 
-test('twelve canal parcels put furnished rooms behind glass while keeping the shop lane clear', () => {
+test('the glass lift pauses at its landings and loops without passing the roof', () => {
+  for (const [t, floor] of [
+    [0, 0],
+    [3, 0],
+    [9, 2],
+    [12, 2],
+    [22, 6],
+    [25, 6],
+    [33, 4],
+    [36, 4],
+    [44, 0],
+  ]) {
+    assert.equal(liftFloor(t, 7), floor)
+    assert.equal(liftFloor(t + 44, 7), floor)
+  }
+  for (let i = 0; i < 44 * 60; i++) {
+    const position = liftFloor(i / 60, 7)
+    assert.ok(position >= 0 && position <= 6)
+    assert.ok(Math.abs(position - liftFloor((i + 1) / 60, 7)) < 0.014)
+  }
+})
+
+test('eighteen canal parcels put furnished rooms behind glass while keeping the shop lane clear', () => {
   const lots = [],
     guests = []
   for (const s of [-1, 1])
@@ -18,6 +41,11 @@ test('twelve canal parcels put furnished rooms behind glass while keeping the sh
       const b = {
         mats: {},
         app: { material: () => ({}) },
+        moveBatch(key, kind, update) {
+          const mesh = { position: {} }
+          update(mesh, 22)
+          assert.equal(mesh.position.y, lot.floor * (lot.levels - 1))
+        },
         quad(points, color, key) {
           points.forEach(point)
           if (key === 'canalGlass') panes.push(...points)
@@ -52,11 +80,17 @@ test('twelve canal parcels put furnished rooms behind glass while keeping the sh
     [-1, -2],
     [-1, 1],
     [-1, 2],
+    [-1, 4],
+    [-1, 5],
+    [-1, 6],
+    [-1, 7],
     [1, -9],
     [1, -8],
+    [1, -6],
     [1, -5],
     [1, -4],
     [1, -3],
+    [1, 6],
     [1, 8],
     [1, 9],
   ])
@@ -65,7 +99,8 @@ test('twelve canal parcels put furnished rooms behind glass while keeping the sh
     assert.ok(lots.some(([s, i]) => s === side && i === index))
     const lot = parcel(side, index, 19, 0)
     assert.ok(a.y > 5.71 && a.y < lot.end && a.x * side > 14 && Math.abs(a.z - lot.z) < lot.width / 2)
-    assert.equal(a.action, index === 2 ? 'cook' : index === 9 ? 'play' : 'dine')
+    if (side === 1 && index === 6) assert.ok(['cook', 'dine'].includes(a.action))
+    else assert.equal(a.action, index === 2 ? 'cook' : index === 9 ? 'play' : 'dine')
     if (a.action !== 'cook') assert.ok(a.seat > 0)
     for (const b of guests) {
       if (a === b || a.room !== b.room) continue

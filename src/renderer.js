@@ -136,6 +136,17 @@ const solid = /*glsl*/ `
             c*=.14+step(px.y,level)*step(.1,fract(px.x*9.))*(.67+.46*px.y);
           }
         #endif
+        #ifdef CONCRETE
+          // Form ties and water streaks on the exposed cast window surrounds.
+          vec2 wall=P.zy+vec2(.13,.06)*P.x;
+          vec2 ties=fract(wall/.79)-.5;
+          float hole=length(ties);
+          float aa=clamp(length(fwidth(wall)),.002,.09);
+          float pits=noise(floor(wall*118.));
+          float drip=noise(wall*vec2(11.,.46));
+          c*=.767+.16*pits+.176*drip;
+          c*=.58+.42*smoothstep(.029-aa,.035+aa,hole);
+        #endif
         #ifdef CLINKER
           // Staggered glazed brick. Suppress fine joints under minification,
           // keeping the variation in the glaze and the longer rain streaks.
@@ -538,6 +549,7 @@ export function createRenderer(canvas) {
               ...(kind === 'guard' ? { GLASS: 1, GUARD: 1 } : {}),
               ...(kind === 'masonry' ? { MASONRY: 1 } : {}),
               ...(kind === 'clinker' ? { CLINKER: 1 } : {}),
+              ...(kind === 'concrete' ? { CONCRETE: 1 } : {}),
               ...(kind === 'arcadeScreen' ? { ARCADE_SCREEN: 1 } : {}),
               ...(kind === 'steel'
                 ? { STEEL: 1 }

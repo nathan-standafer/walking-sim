@@ -325,7 +325,7 @@ const facadeViews = facades
     ].map((row) => [...row, '', ''])
   : standardViews
 const blocks = process.argv.includes('--blocks')
-const rows = blocks
+const blockViews = blocks
   ? [
       [
         '-8.1,3.03,68.5,2.061,.409,57',
@@ -383,6 +383,72 @@ const rows = blocks
       ],
     ].map((row) => [...row, '', ''])
   : facadeViews
+const quay = process.argv.includes('--quay')
+const rows = quay
+  ? [
+      [
+        '8.1,3.03,36.7,-1.917,0.399,55',
+        'REGZA',
+        'Four façades from one spot',
+        'Start by the blue billboard and follow the skyline past the copper roofs to the glass lift.',
+      ],
+      [
+        '-1.8,11.41,36.18,-1.984,0.021,42',
+        'Café',
+        'Circular windows in cast concrete',
+        'Look past the brass rings at the reading lamps and shelving. Each room has a separate table.',
+      ],
+      [
+        '-1.8,11.12,53.73,-1.197,0.069,44',
+        'Tea house',
+        'The curve of the eaves',
+        'Copper canopies project beyond the balcony railings. You can see the hanging blinds, lanterns and guests behind them.',
+      ],
+      [
+        '8.1,3.03,68.5,-1.258,0.476,55',
+        'Promenade',
+        'Looking back along the bank',
+        'The blue office tower and brick dining hall rise beside the tea house. Look for the curved shaft and stepped roofline.',
+      ],
+      [
+        '-0.75,13.27,52.26,-1.929,0.072,47',
+        'Lift',
+        'A glass lift above the canal',
+        'The car is stopped at the third landing. Its steel frame and illuminated ceiling travel together in the live scene.',
+      ],
+      [
+        '-2,11.25,72.61,-1.174,0.073,44',
+        'Arches',
+        'Green balconies and brick arches',
+        'The bars of the fanlights meet the curved masonry behind the projecting balconies. The sign sits clear of the rails.',
+      ],
+      [
+        '-8.15,3.03,51.31,1.98,0.408,48',
+        'Grill',
+        'A restaurant by the billboard',
+        'The repeated apartment window has given way to a grill with twin exhaust stacks and a planted roof terrace.',
+      ],
+      [
+        '1.94,10.5,63.18,1.217,0.096,46',
+        'Awnings',
+        'At table height',
+        'Each griddle has a copper hood. Look through the glass for the cooks working behind the diners.',
+      ],
+      [
+        '-8.05,3.03,-44.68,1.353,0.36,49',
+        'Wheel bank',
+        'Looking across from Ebisu Tower',
+        'The purple curtains once repeated the view near the grill and the blue lift. Two tall rooms now overlook the canal.',
+      ],
+      [
+        '2.44,11.15,-55.56,1.99,0.02,45',
+        'Whisky bar',
+        'Inside the patterned screens',
+        'Wooden strips form the geometric screens. See how the rows of bottles sit behind the pendant lights and dining booths.',
+      ],
+    ].map((row) => [...row, '', ''])
+  : blockViews
+const group = quay ? 'quay' : blocks ? 'blocks' : facades ? 'facade' : null
 if (process.argv.includes('--views')) {
   console.log(rows.map(([view]) => view).join(' '))
   process.exit(0)
@@ -394,34 +460,30 @@ const images = await Promise.all(
     return [
       ...meta,
       await image(
-        blocks
-          ? 'blocksOld'
-          : facades
-            ? 'facadeOld'
-            : crossing
-              ? 'bridgeOld'
-              : station
-                ? 'oldTower'
-                : gondolas
-                  ? 'oldpods'
-                  : rails
-                    ? 'oldrail'
-                    : 'original'
+        group
+          ? group + 'Old'
+          : crossing
+            ? 'bridgeOld'
+            : station
+              ? 'oldTower'
+              : gondolas
+                ? 'oldpods'
+                : rails
+                  ? 'oldrail'
+                  : 'original'
       ),
       await image(
-        blocks
-          ? 'blocksNew'
-          : facades
-            ? 'facadeNew'
-            : crossing
-              ? 'bridgeNew'
-              : station
-                ? 'newTower'
-                : gondolas
-                  ? 'pods'
-                  : rails
-                    ? 'newrail'
-                    : 'paired'
+        group
+          ? group + 'New'
+          : crossing
+            ? 'bridgeNew'
+            : station
+              ? 'newTower'
+              : gondolas
+                ? 'pods'
+                : rails
+                  ? 'newrail'
+                  : 'paired'
       ),
     ]
   })
@@ -453,14 +515,14 @@ if (crossing) {
 }
 const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dōtonbori · ${blocks || facades ? 'Canal buildings' : crossing ? 'Ebisubashi' : station || gondolas ? 'Ebisu Tower' : rails ? 'Railings' : 'Street comparison'}</title>
+<title>Dōtonbori · ${group ? 'Canal buildings' : crossing ? 'Ebisubashi' : station || gondolas ? 'Ebisu Tower' : rails ? 'Railings' : 'Street comparison'}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090d15;color:#f8f4e9;font-family:system-ui,sans-serif}
 main{max-width:min(1370px,148vh);width:94vw;margin:20px auto 36px}header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 header{justify-content:space-between;margin-bottom:14px}h1{font-size:clamp(20px,3vw,32px);margin:0;font-weight:540;letter-spacing:-.04em}
 small{font-size:13px;color:#a2bbcc}nav{margin-bottom:16px;gap:6px}button{font:inherit;font-size:14px;border:1px solid #42475a;background:#171e2b;color:#edf2ff;padding:7px 14px;border-radius:20px;cursor:pointer}
 button[aria-pressed=true]{background:#ffd597;color:#1c1720;border-color:#ffc374}button:hover{border-color:#ffd597}button:focus-visible,input:focus-visible{outline:3px solid #ffd597}
-figure{position:relative;aspect-ratio:${blocks || facades || crossing ? '8/5' : station ? '3/2' : gondolas ? '1060/662' : rails ? '940/564' : '900/553'};margin:0;background:#12131b;--p:50%}img{object-fit:cover;position:absolute;width:100%;height:100%;display:block}
+figure{position:relative;aspect-ratio:${group || crossing ? '8/5' : station ? '3/2' : gondolas ? '1060/662' : rails ? '940/564' : '900/553'};margin:0;background:#12131b;--p:50%}img{object-fit:cover;position:absolute;width:100%;height:100%;display:block}
 #old{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
 i{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:white;box-shadow:0 0 6px #0009;pointer-events:none}
 i:after{content:"↔";display:grid;place-items:center;position:absolute;top:50%;width:38px;height:38px;transform:translate(-50%,-50%);background:white;color:#15141c;font:24px system-ui;border-radius:50%;box-shadow:0 3px 10px #0007}
@@ -510,18 +572,16 @@ shots.forEach(([name],i)=>{
 choose(0)
 </script></html>`
 await writeFile(
-  blocks
-    ? 'progress/Blocks.html'
-    : facades
-      ? 'progress/Facades.html'
-      : crossing
-        ? 'progress/Bridge.html'
-        : station
-          ? 'progress/Tower.html'
-          : gondolas
-            ? 'progress/Gondolas.html'
-            : rails
-              ? 'progress/Railings.html'
-              : 'progress/Compare.html',
+  group
+    ? 'progress/' + { quay: 'Quay', blocks: 'Blocks', facade: 'Facades' }[group] + '.html'
+    : crossing
+      ? 'progress/Bridge.html'
+      : station
+        ? 'progress/Tower.html'
+        : gondolas
+          ? 'progress/Gondolas.html'
+          : rails
+            ? 'progress/Railings.html'
+            : 'progress/Compare.html',
   html
 )

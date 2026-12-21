@@ -41,6 +41,7 @@ async function start() {
   const riders = new Set(crowd.actors.filter((a) => a.gondola !== undefined).map((a) => a.gondola))
   const sim = player(canvas, camera, shopfronts, riders)
   function draw(t = 0) {
+    b.update(t)
     wheel.update(t)
     sim.animateCamera(t)
     updateVisitors(camera, t)
