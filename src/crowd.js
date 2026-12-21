@@ -112,7 +112,7 @@ export const loadCrowd = () => new GLTFLoader().loadAsync(window.embedded?.[mode
 
 // Render one batch per figure and detail level. A single matrix texture
 // carries the independent pose of every instance into all reflection passes.
-export function buildCrowd(app, library, occupants, cabins) {
+export function buildCrowd(app, library, occupants, cabins, upstairs) {
   const { scene, shared } = app
   const actors = [],
     batches = [],
@@ -183,6 +183,8 @@ export function buildCrowd(app, library, occupants, cabins) {
   const startQueue = actors.length
   stationCrowd(add)
   street.push(...actors.slice(startQueue))
+  // Append the new diners without reseeding the promenade, boat or wheel.
+  upstairs.forEach(add)
   const pixels = new Float32Array(actors.length * 64 * 4)
   const palettes = new T.DataTexture(pixels, 64, actors.length, T.RGBAFormat, T.FloatType)
   palettes.needsUpdate = true

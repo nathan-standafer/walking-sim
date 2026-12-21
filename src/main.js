@@ -20,7 +20,8 @@ async function start() {
   const canvas = document.querySelector('canvas')
   const app = createRenderer(canvas)
   const [b, library] = await Promise.all([builder(app), loadCrowd()])
-  const shopfronts = buildCity(b, label)
+  const upstairs = []
+  const shopfronts = buildCity(b, label, upstairs)
   const rails = promenade(b, label)
   shoppingStreets(b, label)
   const street = life(b)
@@ -35,7 +36,7 @@ async function start() {
   const eastBank = bankTexture(app, 1)
   rails.finish(eastBank)
   const wheel = gondolas(app, eastBank)
-  const crowd = buildCrowd(app, library, occupants, wheel.seats)
+  const crowd = buildCrowd(app, library, occupants, wheel.seats, upstairs)
   const { camera } = app
   const riders = new Set(crowd.actors.filter((a) => a.gondola !== undefined).map((a) => a.gondola))
   const sim = player(canvas, camera, shopfronts, riders)

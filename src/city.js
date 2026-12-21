@@ -1,8 +1,9 @@
 import { octopus } from './octopus.js'
+import { canalUpper } from './canal-buildings.js'
 import { parcel, buildUpper, roofSign, serviceWalk } from './architecture.js'
 import { rect, random, pick } from './builder.js'
 const PI = Math.PI
-export function buildCity(b, label) {
+export function buildCity(b, label, upstairs) {
   const { box, pole, panel } = b
   const units = []
   function shop(side, z, width, original) {
@@ -45,7 +46,7 @@ export function buildCity(b, label) {
       const { front: x, end } = lot
       const custom = s < 0 && i >= -10 && i <= -8
       const returns = [pick([1, 3, 4]), pick([1, 3, 4])]
-      if (!custom) buildUpper(b, lot, returns)
+      if (!custom && !canalUpper(b, lot, upstairs)) buildUpper(b, lot, returns)
       if (!custom && i % 3 === 0) {
         pole([s * (x + 2), end, lot.z], [s * (x + 2), end + 4, lot.z], 0.041, 0x888996)
         box(s * (x + 2), end + 4, lot.z, 0.12, 0.13, 0.12, 0xff172e, 'flat')

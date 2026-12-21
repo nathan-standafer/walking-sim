@@ -14,6 +14,28 @@ const store = process.argv.includes('--store')
 const crowd = process.argv.includes('--crowd')
 const shops = process.argv.includes('--shops')
 const streets = process.argv.includes('--streets')
+const blockShots = process.argv.includes('--blocks')
+  ? [
+      [4, 1, [-5.8, 7.6, 64, 2.113, 0.328, 54], [-3.1, 10.6, 70, 1.98, 0.18, 54]],
+      [5, 5, [2, 13.1, 71, 1.911, 0.014, 51], [2.52, 11.9, 78, 2.027, -0.047, 51]],
+      [4, 10, [2, 12.8, -60, 1.16, -0.021, 46], [2.46, 11.08, -68, 1.767, 0.042, 46]],
+      [4, 14, [1.6, 11, -72, 1.32, -0.114, 43], [0.9, 9.75, -79.98, 1.78, -0.06, 43]],
+      [4, 18, [0, 11.66, 4.4, -2.095, 0.126, 47], [-1.33, 10.34, 11.63, -1.59, 0.12, 47]],
+      [5, 22, [-3, 10.6, 20.6, -1.974, 0.013, 48], [-2.3, 14.1, 28.89, -1.2, -0.07, 48]],
+      [4, 27, [3.71, 15.15, 29.3, -1.12, 0.12, 60], [4.09, 16.1, 21.7, -1.45, 0.145, 64]],
+    ]
+  : null
+const facadeShots = process.argv.includes('--facades')
+  ? [
+      [4, 1, [-2.4, 6.8, -14.5, 1.04, 0.31, 53], [-1.9, 9.4, -20.3, 1.46, 0.18, 53]],
+      [6, 5, [4.1, 9.5, -22, 1.33, 0.047, 51], [4.6, 11.8, -34.1, 1.72, -0.044, 51]],
+      [4, 11, [1.2, 12, -34, 1.24, 0.012, 48], [0.6, 14.6, -41.6, 1.69, -0.017, 48]],
+      [5, 15, [2.1, 13.1, -42, -1.86, -0.09, 45], [2.7, 11.1, -32.2, -1.54, -0.013, 45]],
+      [4, 20, [4, 7.7, -30, -1.78, 0.23, 52], [2.5, 10.2, -21, -2.06, 0.147, 52]],
+      [4, 24, [-2, 10.6, -19.6, -1.93, 0.15, 56], [1, 8.9, -12.5, -1.43, 0.12, 56]],
+      [4, 28, [1.2, 9.2, -11.9, 0, 0.14], [1.85, 13.3, -21.5, -0.2, 0.048]],
+    ]
+  : null
 const bridgeShots = process.argv.includes('--bridge')
   ? [
       [4.5, 1, [-7.52, 3.03, 51, 0.465, 0.257], [-8.13, 3.03, 45.7, 0.619, 0.291]],
@@ -84,25 +106,29 @@ const encoder = spawn(
     'faststart=true',
     '!',
     'filesink',
-    drone
-      ? 'location=progress/Drone.mp4'
-      : bridgeShots
-        ? 'location=progress/Bridge.mp4'
-        : stationShots
-          ? 'location=progress/Tower.mp4'
-          : wheelShots
-            ? 'location=progress/Gondolas.mp4'
-            : railShots
-              ? 'location=progress/Railings.mp4'
-              : streets
-                ? 'location=progress/Streets.mp4'
-                : crowd
-                  ? 'location=progress/Crowd.mp4'
-                  : shops
-                    ? 'location=progress/River-Shops.mp4'
-                    : store
-                      ? 'location=progress/Tonbori-Mart.mp4'
-                      : 'location=progress/Dotonbori.mp4',
+    blockShots
+      ? 'location=progress/Blocks.mp4'
+      : facadeShots
+        ? 'location=progress/Facades.mp4'
+        : drone
+          ? 'location=progress/Drone.mp4'
+          : bridgeShots
+            ? 'location=progress/Bridge.mp4'
+            : stationShots
+              ? 'location=progress/Tower.mp4'
+              : wheelShots
+                ? 'location=progress/Gondolas.mp4'
+                : railShots
+                  ? 'location=progress/Railings.mp4'
+                  : streets
+                    ? 'location=progress/Streets.mp4'
+                    : crowd
+                      ? 'location=progress/Crowd.mp4'
+                      : shops
+                        ? 'location=progress/River-Shops.mp4'
+                        : store
+                          ? 'location=progress/Tonbori-Mart.mp4'
+                          : 'location=progress/Dotonbori.mp4',
   ],
   { stdio: ['pipe', 'inherit', 'inherit'] }
 )
@@ -185,7 +211,9 @@ try {
       if ((i + 1) % (4 * rate) === 0) console.log('Flight', (i + 1) / rate, '/', flightDuration, 'seconds')
     }
   } else {
-    for (const [duration, start, a, b, car] of bridgeShots ??
+    for (const [duration, start, a, b, car] of blockShots ??
+      facadeShots ??
+      bridgeShots ??
       stationShots ??
       wheelShots ??
       railShots ??
@@ -200,7 +228,7 @@ try {
           v[1] += y
           v[2] += z
           v.push(Math.atan2(0.51 - dx, dz), Math.atan2(-dy, Math.hypot(dx - 0.51, dz)))
-        } else v[1] += 0.008 * Math.sin((i / rate) * 9.55)
+        } else if (!facadeShots && !blockShots) v[1] += 0.008 * Math.sin((i / rate) * 9.55)
         await writeFrame(start + i / rate, v)
       }
       console.log('Completed shot', a)

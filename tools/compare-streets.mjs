@@ -225,7 +225,7 @@ const bridgeViews = [
     'Osaka City',
   ],
 ]
-const rows = crossing
+const standardViews = crossing
   ? bridgeViews
   : station
     ? stationViews
@@ -265,6 +265,124 @@ const rows = crossing
           ],
         ]
       : landmarks
+const facades = process.argv.includes('--facades')
+const facadeViews = facades
+  ? [
+      [
+        '0,7.39,-8.45,0,.18,67',
+        'Ebisubashi',
+        'Between the bridge and the Ferris wheel',
+        'Look along both banks for the new rooflines, balconies and projecting bays.',
+      ],
+      [
+        '-7.8,3.03,-32.4,1.998,.377,40',
+        'Ramen',
+        'Timber restaurant above the ramen shop',
+        'Follow the tiled eaves and the hanging lanterns along the edge of the timber galleries.',
+      ],
+      [
+        '-7.8,3.03,-22.2,1.195,.309,38',
+        'Sushi',
+        'Terraces above the sushi counter',
+        'See how the planted terraces step back from the river. Each table and pendant sits behind its own railing.',
+      ],
+      [
+        '-7.8,3.03,-29.7,1.126,.439,48',
+        'Karaoke',
+        'Window bays above the takoyaki stand',
+        'The curved windows wrap around the seating booths. The light box on the end wall faces the river.',
+      ],
+      [
+        '5.4,7.39,-7.35,-1.22,.37,46',
+        'Arcade',
+        'Rooms over the dining arcade',
+        'The balcony screens and sliding shutters sit in front of the windows, behind the original illuminated signs.',
+      ],
+      [
+        '7.8,3.03,-22.2,-1.237,.386,41',
+        'Mini mart',
+        'Offices above the 24-hour store',
+        'Look through the window frames for a flight of stairs, desks, computer screens and ceiling lights.',
+      ],
+      [
+        '5.1,10.3,-28.2,-1.161,.194,30',
+        'Service alley',
+        'The narrow building beside the wheel',
+        'Trace the ventilation duct past the service balconies, condensers and pipes.',
+      ],
+      [
+        '-7.5,3.03,-30.4,1.523,.286,65',
+        'Lanterns',
+        'The lantern promenade',
+        'The upper floors change from a curved glass corner to garden terraces and a traditional timber frontage.',
+      ],
+      [
+        '7.6,3.03,-24.8,-1.59,.295,68',
+        'Wheel side',
+        'The Ferris wheel bank',
+        'The illuminated signs stand in front of rooms at several different depths.',
+      ],
+    ].map((row) => [...row, '', ''])
+  : standardViews
+const blocks = process.argv.includes('--blocks')
+const rows = blocks
+  ? [
+      [
+        '-8.1,3.03,68.5,2.061,.409,57',
+        'Blue bridge',
+        'Two buildings at the bend',
+        'The same brick staircase used to appear on both buildings. Look for the change in the roofline and the depth of the rooms.',
+      ],
+      [
+        '2,15.6,70.1,1.984,-.002,48',
+        'Hotel',
+        'Projecting guest rooms',
+        'Compare the repeated stair landings with the metal window surrounds, curtain folds and partially lit rooms.',
+      ],
+      [
+        '1.9,11.9,75.7,2.177,.017,45',
+        'Games',
+        'Inside the game centre',
+        'The sawtooth windows turn toward the canal. Look behind the frames for rows of machines and stools.',
+      ],
+      [
+        '-8.21,3.03,-83,2.068,.317,50',
+        'Wheel quay',
+        'Behind the signs opposite Ebisu Tower',
+        'The service stair and restaurant have different silhouettes behind their original signs.',
+      ],
+      [
+        '2.3,11.2,-62,1.206,.107,42',
+        'Stair',
+        'Around the steel spine',
+        'Trace the outside rail past the doorways and along the front of each landing.',
+      ],
+      [
+        '1.4,9.52,-80.07,1.828,.047,40',
+        'Lanterns',
+        'Under the kushikatsu sign',
+        'Timber screens, suspended lanterns and dining tables share the narrow space below the sign.',
+      ],
+      [
+        '7.6,3.03,19.31,-1.529,.442,59',
+        'Sailboat',
+        'Across from the Glico display',
+        'Two different upper façades flank the sailboat. The original billboards still face the water.',
+      ],
+      [
+        '-1.4,11.16,6.22,-1.98,.096,43',
+        'Bistro',
+        'Glass tower beside the bridge stairs',
+        'The bay curves toward the river, with its own glass, rings of metal trim and warm lighting.',
+      ],
+      [
+        '-.2,13.71,29.43,-1.205,.047,41',
+        'Kitchen',
+        'Above the takoyaki stand',
+        'The kitchen windows sit behind pipes and projecting service decks.',
+      ],
+    ].map((row) => [...row, '', ''])
+  : facadeViews
 if (process.argv.includes('--views')) {
   console.log(rows.map(([view]) => view).join(' '))
   process.exit(0)
@@ -276,10 +394,34 @@ const images = await Promise.all(
     return [
       ...meta,
       await image(
-        crossing ? 'bridgeOld' : station ? 'oldTower' : gondolas ? 'oldpods' : rails ? 'oldrail' : 'original'
+        blocks
+          ? 'blocksOld'
+          : facades
+            ? 'facadeOld'
+            : crossing
+              ? 'bridgeOld'
+              : station
+                ? 'oldTower'
+                : gondolas
+                  ? 'oldpods'
+                  : rails
+                    ? 'oldrail'
+                    : 'original'
       ),
       await image(
-        crossing ? 'bridgeNew' : station ? 'newTower' : gondolas ? 'pods' : rails ? 'newrail' : 'paired'
+        blocks
+          ? 'blocksNew'
+          : facades
+            ? 'facadeNew'
+            : crossing
+              ? 'bridgeNew'
+              : station
+                ? 'newTower'
+                : gondolas
+                  ? 'pods'
+                  : rails
+                    ? 'newrail'
+                    : 'paired'
       ),
     ]
   })
@@ -311,14 +453,14 @@ if (crossing) {
 }
 const html = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dōtonbori · ${crossing ? 'Ebisubashi' : station || gondolas ? 'Ebisu Tower' : rails ? 'Railings' : 'Street comparison'}</title>
+<title>Dōtonbori · ${blocks || facades ? 'Canal buildings' : crossing ? 'Ebisubashi' : station || gondolas ? 'Ebisu Tower' : rails ? 'Railings' : 'Street comparison'}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090d15;color:#f8f4e9;font-family:system-ui,sans-serif}
 main{max-width:min(1370px,148vh);width:94vw;margin:20px auto 36px}header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 header{justify-content:space-between;margin-bottom:14px}h1{font-size:clamp(20px,3vw,32px);margin:0;font-weight:540;letter-spacing:-.04em}
 small{font-size:13px;color:#a2bbcc}nav{margin-bottom:16px;gap:6px}button{font:inherit;font-size:14px;border:1px solid #42475a;background:#171e2b;color:#edf2ff;padding:7px 14px;border-radius:20px;cursor:pointer}
 button[aria-pressed=true]{background:#ffd597;color:#1c1720;border-color:#ffc374}button:hover{border-color:#ffd597}button:focus-visible,input:focus-visible{outline:3px solid #ffd597}
-figure{position:relative;aspect-ratio:${crossing ? '8/5' : station ? '3/2' : gondolas ? '1060/662' : rails ? '940/564' : '900/553'};margin:0;background:#12131b;--p:50%}img{object-fit:cover;position:absolute;width:100%;height:100%;display:block}
+figure{position:relative;aspect-ratio:${blocks || facades || crossing ? '8/5' : station ? '3/2' : gondolas ? '1060/662' : rails ? '940/564' : '900/553'};margin:0;background:#12131b;--p:50%}img{object-fit:cover;position:absolute;width:100%;height:100%;display:block}
 #old{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
 i{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:white;box-shadow:0 0 6px #0009;pointer-events:none}
 i:after{content:"↔";display:grid;place-items:center;position:absolute;top:50%;width:38px;height:38px;transform:translate(-50%,-50%);background:white;color:#15141c;font:24px system-ui;border-radius:50%;box-shadow:0 3px 10px #0007}
@@ -368,14 +510,18 @@ shots.forEach(([name],i)=>{
 choose(0)
 </script></html>`
 await writeFile(
-  crossing
-    ? 'progress/Bridge.html'
-    : station
-      ? 'progress/Tower.html'
-      : gondolas
-        ? 'progress/Gondolas.html'
-        : rails
-          ? 'progress/Railings.html'
-          : 'progress/Compare.html',
+  blocks
+    ? 'progress/Blocks.html'
+    : facades
+      ? 'progress/Facades.html'
+      : crossing
+        ? 'progress/Bridge.html'
+        : station
+          ? 'progress/Tower.html'
+          : gondolas
+            ? 'progress/Gondolas.html'
+            : rails
+              ? 'progress/Railings.html'
+              : 'progress/Compare.html',
   html
 )

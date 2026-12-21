@@ -58,6 +58,7 @@ export function pose(a, time) {
   const talking = action === 'talk'
   const cooking = action === 'cook'
   const eating = action === 'dine'
+  const playing = action === 'play'
   const browse = action === 'browse'
   const lift = eating ? Math.max(0, sin(0.94 * t)) ** 3 : 0
   const phone = action === 'phone' || action === 'photo'
@@ -68,13 +69,15 @@ export function pose(a, time) {
   const tilt = walking ? -0.007 - drop * stride * stride : 0
   const weight = walking ? 0.019 * sin(a.strides * tau) : 0.018 * sin(t * 0.63)
   jointMatrices[0].makeTranslation(weight, tilt, 0)
-  const lean = eating
-    ? 0.179 + 0.106 * lift
-    : cooking
-      ? 0.083 + 0.089 * sin(2.05 * t)
-      : browse
-        ? 0.065
-        : 0.021
+  const lean = playing
+    ? 0.172 + 0.037 * sin(t * 2.7)
+    : eating
+      ? 0.179 + 0.106 * lift
+      : cooking
+        ? 0.083 + 0.089 * sin(2.05 * t)
+        : browse
+          ? 0.065
+          : 0.021
   const nod = eating
     ? 0.168 + 0.068 * beat
     : cooking
@@ -91,6 +94,7 @@ export function pose(a, time) {
   if (a.aboard) glance -= a.look * (0.66 + 0.35 * beat)
   if (browse || talking) glance *= 1.34
   if (eating) glance *= 1.38 - lift
+  if (playing) glance *= 0.23
   bend(
     1,
     0,
@@ -137,6 +141,11 @@ export function pose(a, time) {
       swing = -0.213 + 0.128 * sin(t * 1.41)
       flex = 0.74 + 0.31 * sin(t * 2.15)
       yaw = 0.21 * beat
+    } else if (playing) {
+      // The hand at the stick steers while the other taps buttons.
+      swing = -0.45 + 0.042 * cos(3.19 * t)
+      flex = -1.103 + (side === 1 ? 0.096 * sin(12.31 * t) : 0.045 * beat)
+      yaw = -side * 0.22 + (side === -1 ? 0.127 * sin(t * 4.14) : 0)
     } else if (a.seat && ['student', 'shoulderbag'].includes(a.name)) {
       // These figures hold a hem or bag, keep each hand near the hip.
       swing = -0.276

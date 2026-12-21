@@ -99,7 +99,15 @@ try {
   await page.keyboard.press('h')
   await page.getByRole('button', { name: 'Tower riverwalk' }).click()
   assert.equal(await page.locator('#notice').textContent(), 'Tower riverwalk')
-  for (const name of ['Curved river overlook', 'Billboard corner']) {
+  for (const name of [
+    'Curved river overlook',
+    'Billboard corner',
+    'Lantern terraces',
+    'Tower neighbours',
+    'Blue bridge',
+    'Spiral stair',
+    'Sailboat corner',
+  ]) {
     await page.keyboard.press('h')
     await page.getByRole('button', { name }).click()
     assert.equal(await page.locator('#notice').textContent(), name)

@@ -23,11 +23,15 @@ Drag or swipe to look around. In flight the camera eases back to its original he
 
 **Walk the curved bridge** — Press **H** and choose [Curved river overlook](http://localhost:5173/?view=29) or [Billboard corner](http://localhost:5173/?view=30). From the overlook, face the Glico runner, then follow the rail to the left to reach the plaza. The other direction leads to a stair landing. Press **T** to see the approach on the guided walk.
 
+**Three more pairs of buildings** — Press **H** for [Blue bridge](http://localhost:5173/?view=33), [Spiral stair](http://localhost:5173/?view=34) or [Sailboat corner](http://localhost:5173/?view=35). Look through the angled glass at the arcade players, follow the spiral stair past the kitchen windows or watch the diners in the curved bay.
+
+**Between Ebisubashi and the wheel** — Press **H** for [Lantern terraces](http://localhost:5173/?view=31) or [Tower neighbours](http://localhost:5173/?view=32). Sidestep to see behind the railings and window frames, or hover on the drone route and look sideways at the upper floors.
+
 **Explore the architecture** — Press **H** for [Canal façades](http://localhost:5173/?view=24). Stand by the railing and move sideways to see the recesses around the arched windows and fire stairs. The [Shinsaibashi-suji](http://localhost:5173/?view=22) and [Ebisubashi-suji](http://localhost:5173/?view=23) views face away from the river. Hold **W** to walk under either gate. Each approach extends about 35 metres beyond the bridge. The street continues as scenery past the walk limit. The side shops have window displays and remain closed to entry.
 
 **Watch Ebisu Tower** — Press **4** to see the station across the river. Press **H** for [Tower riverwalk](http://localhost:5173/?view=28), [Tower panorama](http://localhost:5173/?view=27) or [Follow a gondola](http://localhost:5173/?view=26). The camera follows an occupied cabin from outside. Walk or drag to return to the lower promenade below the wheel.
 
-**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 722 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
+**Watch the crowd** — Press **H** to choose [Bridge crossing](http://localhost:5173/?view=19), [Evening stroll](http://localhost:5173/?view=20) or [River cruise](http://localhost:5173/?view=21). Open the cruise link in a fresh tab to catch the boat as it passes. Changing viewpoints during a walk keeps the boat on its timeline. All 794 people have 3D bodies in the public build. The [optional local models](#prepare-three-people-for-close-views) replace three of them around Tonbori Mart.
 
 Open [the river](http://localhost:5173/) or [the shop entrance](http://localhost:5173/?view=6). To try the store, press **6**, switch on sound with **M** and hold **W**. The doors slide apart, the chime plays, and the river sounds fade as you walk inside. Turn around between the shelves to see the canal through the glass.
 
@@ -80,6 +84,39 @@ The old Glico panel stretched a crop roughly 150 pixels wide over nearly 11 metr
 - [corner.js](src/corner.js) bends the Asahi artwork around both corners and builds three dining floors with screens, pendant lights, chairs and animated diners. These upper floors are scenery. [octopus.js](src/octopus.js) sweeps eight tapered arms and places rings along the curves above the takoyaki stand.
 
 To change a display, register it in the `displays` array in `builder.js`. Use a full print or specify the four source corners clockwise from the top left in `city.js`. Run `node tools/billboard-art.mjs` for the secondary signs and `npm run letters -- --type` for the 4096 × 4096 tenant lettering. The latter uses a 2048-unit design grid so the smaller signs and boat lettering keep their UVs.
+
+### Six buildings between Ebisubashi and Ebisu Tower
+
+[canal-buildings.js](src/canal-buildings.js) replaces six generic upper façades while keeping the ground-floor shops, signs and street layout. These are artistic interpretations designed to be seen from the water and promenade. The upper floors have no pedestrian access.
+
+![Rounded karaoke windows, planted terraces and timber galleries opposite the wheel](progress/terraces-30.jpg)
+
+| Above or beside | What to look for |
+| --- | --- |
+| Ramen shop | Tiled eaves, wood screens, lanterns and a dining room behind the gallery |
+| Sushi counter | Four receding terraces, planters, pendant lights and a stocked back bar |
+| Takoyaki stand | Karaoke booths behind a curved glass corner with a separate sign cabinet |
+| Dining arcade | Balconies, folded curtains and sliding windows behind the illuminated signs |
+| 24-hour mini mart | A two-flight staircase behind glass beside recessed offices, desks and blinds |
+| Wheel station | A narrow service building with a bent metal duct, landing rails and condenser grilles |
+
+![The balconies, office stairwell and the service wall beside the Ferris wheel](progress/terraces-31.jpg)
+
+Each floor has separate geometry for the near frame, glass and objects behind it. The glass shader approximates reflections using each pane’s angle and the viewing direction. The restaurant seats use the same world coordinates for the furniture and animated figures. The shared geometry batches keep the small fixtures together by material.
+
+### Six more buildings along the canal
+
+[river-blocks.js](src/river-blocks.js) uses the same floor, window and furniture helpers to build three pairs around the existing billboards. The designs are interpretations of the district. You can see into the upper rooms from the walk or the drone. The arcade sits just beyond the end of the walking route at the blue bridge.
+
+![The hotel and game centre above the blue bridge](progress/blocks-32.jpg)
+
+| View from the opposite bank | First building | Second building |
+| --- | --- | --- |
+| [Blue bridge](progress/blocks-32.jpg) | Hotel rooms with staggered metal surrounds, curtains and reading lights | Angled glass bays reveal arcade cabinets, glowing screens and seated players |
+| [Spiral stair](progress/blocks-33.jpg) | Brick kitchen wing with steel treads, landings and a curved handrail | Dining rooms above and below the kushikatsu sign, with timber screens and paper lanterns |
+| [Sailboat corner](progress/blocks-34.jpg) | Bistro with a curved glass bay, copper trim and a roof cap | Kitchens behind recessed windows, service decks, exhaust duct and air conditioners |
+
+The stair treads, rail posts and landings follow one helix. The bistro uses the same radius and angular subdivisions for its curved panes, trim and roof. Each arcade seat shares its position with the cabinet it faces. [crowd-motion.js](src/crowd-motion.js) moves the players’ heads and hands, and [renderer.js](src/renderer.js) animates the screens and shades the glazed brickwork.
 
 ### Give the waterfront physical depth
 
@@ -186,7 +223,7 @@ To move a shelf, edit its row in `shelves` in `shop-layout.js`. The fields are X
 
 ![People crossing Ebisubashi in both directions](progress/crowd-18.jpg)
 
-The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 116 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The shopping streets add 42 walkers and 18 people browsing the windows. The Ferris wheel carries 64 riders. The three visitors at Tonbori Mart and 24 diners above the Asahi corner shop bring the total to 722.
+The [promenade and bridge](progress/crowd-19.jpg) have 97 walkers and 116 bystanders. The 61 storefronts contain 205 diners, 99 staff and 30 shoppers and arcade visitors. There are 24 [passengers](progress/crowd-20.jpg) on the cruiser. The shopping streets add 42 walkers and 18 people browsing the windows. The Ferris wheel carries 64 riders. There are three visitors at Tonbori Mart, 24 diners above the Asahi corner shop and 32 guests in the upstairs restaurants and karaoke rooms between the main bridge and the wheel. The other six rebuilt façades add 22 diners, 6 cooks and 12 arcade players, bringing the total to 794.
 
 1. **Prepare the bodies.** [crowd.py](tools/crowd.py) uses Blender to simplify the textured figures at three detail levels. It fits a 15-joint skeleton, smooths weights along connected surfaces and writes an embedded texture per character. For example, the commuter’s case shares a seam with his trousers in the source. Separating that seam lets the case follow the wrist while the thigh moves freely.
 2. **Vary each appearance.** [crowd.js](src/crowd.js) seeds the cast, proportions, coat and trouser dyes, fabric patterns and timing. The material keeps the original texture detail under the dye. Each mesh and detail level shares a draw call. One floating-point texture holds the joint matrices for all actors, so reflected views get the same pose as the main camera.
@@ -229,10 +266,12 @@ With the dev server on port 5173, run these in a second terminal. Set `CHROME` t
 | --- | --- |
 | `npm run smoke` | Desktop, keyboard, guided walk, drone hover and return, sound and emulated touch controls |
 | `node tools/check-store.mjs` | Three rigged visitors or the optional mesh triangle counts, door and glass alignment, entry and exit |
-| `node tools/check-crowd.mjs` | Validate model batches, nine animated actions, shop occupancy and passenger positions relative to the boat |
+| `node tools/check-crowd.mjs` | Validate model batches, ten animated actions, shop occupancy and passenger positions relative to the boat |
 | `node tools/check-fronts.mjs` | Render all 61 rooms, check geometry and detail switching, and cycle all nine shop views |
 | `VIEWS=t,6,7,8,9 node tools/benchmark.mjs` | Frame times at a 1920 × 1080 viewport along the tour and at the store |
 | `TAG=review W=1440 H=900 npm run capture -- 0 5 6 7 8` | River and store stills in `progress/`. Capture indices start at zero, so index 5 corresponds to key 6 |
+| `npm run film -- --blocks` | A 30-second silent flyby of the hotel, arcade, spiral stair, lantern restaurant, bistro and kitchens in `progress/Blocks.mp4` |
+| `npm run film -- --facades` | A 31-second silent flyby of the six upper façades in `progress/Facades.mp4` |
 | `npm run film -- --drone` | One continuous 68-second flight in `progress/Drone.mp4` at 1600 × 900, 24 fps, without audio |
 | `npm run film -- --bridge` | Silent 31-second preview of the billboards, octopus, plaza and curved paths in `progress/Bridge.mp4` |
 | `npm run film -- --gondolas` | Silent 24-second tour of the station, turning bench and ascent in `progress/Gondolas.mp4` |
@@ -257,6 +296,27 @@ node tools/compare-streets.mjs
 For the six railing comparisons, use `node tools/compare-streets.mjs --rails --views` to set `VIEWS`. Capture both sets at `W=940 H=564 T=0` with tags `oldrail` and `newrail`, then run `node tools/compare-streets.mjs --rails` to write `progress/Railings.html`.
 
 For Ebisu Tower, set `VIEWS` with `node tools/compare-streets.mjs --gondolas --views` and capture at `W=1060 H=662 T=0` with tags `oldpods` and `pods`. Run `node tools/compare-streets.mjs --gondolas` to write `progress/Gondolas.html`. Capture indices 25 and 26 give the follow and panorama stills.
+
+For the first six buildings, save the camera list using the updated comparison script. Use the same list with the previous scene (commit `4e91e73`) and the current scene. The output is a self-contained viewer at `progress/Facades.html` with six close-ups and three overviews.
+
+```sh
+VIEWS=$(node tools/compare-streets.mjs --facades --views)
+# With the earlier scene running on port 5173
+TAG=facadeOld W=1280 H=800 T=16 npm run capture -- $VIEWS
+# With the updated scene running on the same port
+TAG=facadeNew W=1280 H=800 T=16 npm run capture -- $VIEWS
+node tools/compare-streets.mjs --facades
+```
+
+For the second group of six, repeat the capture with the following cameras and tags. Use the scene before the second group for the first capture and the updated scene for the second. Open `progress/Blocks.html` to compare all nine pairs offline.
+
+```sh
+VIEWS=$(node tools/compare-streets.mjs --blocks --views)
+TAG=blocksOld W=1280 H=800 T=14 npm run capture -- $VIEWS
+# After updating the scene
+TAG=blocksNew W=1280 H=800 T=14 npm run capture -- $VIEWS
+node tools/compare-streets.mjs --blocks
+```
 
 For the bridge comparison, use these eight fixed cameras. Save the first set with `TAG=bridgeOld` on the earlier scene and the second with `TAG=bridgeNew` on the updated scene. Keep the camera list from this revision for both runs. The viewer embeds these captures and two local photo comparisons in `progress/Bridge.html`. The elevated photo comparison uses a separate 39.5° camera and starts with the boat in view.
 

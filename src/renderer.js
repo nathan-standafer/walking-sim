@@ -78,6 +78,28 @@ const solid = /*glsl*/ `
           c=vec3(.119,.094,.18)+(.26+.73*reflected)*mix(vec3(.98,.34,.09),vec3(.12,.47,1.),sky);
           c+=vec3(.56,.28,.23)*pow(max(0.,cos(r.y*24.)),21.);
         #endif
+        #ifdef LINING
+          // Gradual falloff at the joints with the floor, walls and soffit.
+          vec2 edge=min(vUv,1.-vUv);
+          float ao=.54+.46*smoothstep(0.,.14,min(edge.x*1.9,edge.y));
+          vec2 q=vec2(P.z,P.y+P.x);
+          float pool=pow(.5+.5*cos(q.x*2.46+.28*q.y),3.);
+          float grain=noise(q*vec2(94.,5.));
+          c=tint*ao*(.76+.16*grain+.42*pool+.055*n);
+        #endif
+        #ifdef CANAL_GLASS
+          // Project the skyline across the channel onto each pane using its
+          // actual normal, including the curved bays and their side returns.
+          vec2 hit=P.zy+r.zy*30./max(.26,abs(r.x));
+          vec2 grid=hit/vec2(1.64,3.43);
+          vec2 win=1.-smoothstep(vec2(.19,.12),vec2(.28,.21),abs(fract(grid)-.5));
+          float lamps=noise(floor(grid)*3.)*win.x*win.y;
+          c=mix(vec3(.072,.092,.16),vec3(.48,.62,.94),lamps);
+          float signLight=pow(max(0.,cos(.795*hit.x)),22.);
+          c+=mix(vec3(1.3,.22,.13),vec3(.15,.53,1.3),.5+.5*sin(hit.x*.27))*signLight;
+          c=mix(c,vec3(.11,.13,.23),smoothstep(23.,37.,hit.y));
+          c+=vec3(.065,.06,.13)*pow(1.-abs(dot(normal,view)),3.);
+        #endif
         #ifdef APRON
           float pool=pow(.5+.5*cos(1.37*P.x+.29),2.);
           vec3 spillLight=P.z>0.?vec3(.49,.58,.89):vec3(.75,.59,.52);
@@ -95,6 +117,39 @@ const solid = /*glsl*/ `
           float band=.06*sin(P.z*1.47+r.z*2.7)+.12*pow(max(0.,1.-abs(r.y-.07)),8.);
           c=tint*vec3(.805,.756,.73)*(.88+band+.09*n);
           c+=vec3(.065,.041,.021)*exp(-abs(P.y-8.1)*1.1);
+        #endif
+        #ifdef ARCADE_SCREEN
+          vec2 px=floor(vUv*vec2(48.,36.))/vec2(48.,36.);
+          float offset=floor(P.y*.3)+floor(P.z);
+          float speed=offset+time*.67;
+          vec3 bright=vec3(1.31,1.23,.83);
+          if(mod(offset,2.)<1.){
+            float lane=abs(px.x-.5-.17*sin(speed+px.y*3.));
+            float w=.08+.58*(1.-px.y);
+            float dash=step(.63,fract(4.*px.y+speed*4.));
+            c*=.22+.39*px.y+smoothstep(.69,.77,px.y);
+            if(px.y<.71&&lane<w)c=mix(vec3(.13,.11,.21),bright,step(w-.072,lane)*dash);
+            if(length(px-vec2(.5,.75))<.117)c=bright;
+          }else{
+            float freq=floor(px.x*9.);
+            float level=.49+.21*cos(speed*3.+freq)+.18*sin(freq*3.+speed*6.);
+            c*=.14+step(px.y,level)*step(.1,fract(px.x*9.))*(.67+.46*px.y);
+          }
+        #endif
+        #ifdef CLINKER
+          // Staggered glazed brick. Suppress fine joints under minification,
+          // keeping the variation in the glaze and the longer rain streaks.
+          vec2 wall=vec2(P.x+P.z,P.y);
+          vec2 uv=wall*vec2(3.97,10.48);
+          vec2 pixel=max(fwidth(uv),vec2(.001));
+          uv.x+=.5*mod(floor(uv.y),2.);
+          vec2 edge=abs(fract(uv)-.5);
+          vec2 lines=smoothstep(vec2(.47,.44)-.44*pixel,vec2(.483,.46)+.44*pixel,edge);
+          lines*=1.-smoothstep(.21,.95,pixel);
+          float glaze=noise(floor(uv)*3.);
+          float drip=noise(wall*vec2(26.,.53));
+          c*=.62+.48*glaze+.29*drip-.34*max(lines.x,lines.y);
+          c+=vec3(.12,.068,.047)*glaze*pow(max(0.,1.-abs(r.y-.12)),9.);
         #endif
         #ifdef MASONRY
           // Small ceramic tiles, grout and rain streaks on the canal fronts.
@@ -181,6 +236,8 @@ const solid = /*glsl*/ `
     #endif
     #ifdef RESTAURANT_GLASS
       gl_FragColor=vec4(mist(c,distanceToEye),.094+.16*pow(1.-abs(dot(view,normal)),3.));
+    #elif defined(CANAL_GLASS)
+      gl_FragColor=vec4(mist(c,distanceToEye),.15+.49*pow(1.-abs(dot(view,normal)),3.));
     #elif defined(GUARD)
       gl_FragColor=vec4(mist(c,distanceToEye),.34);
     #else
@@ -471,6 +528,8 @@ export function createRenderer(canvas) {
           : {
               SURFACE: 1,
               ...(kind === 'restaurantGlass' ? { RESTAURANT_GLASS: 1 } : {}),
+              ...(kind === 'lining' ? { LINING: 1 } : {}),
+              ...(kind === 'canalGlass' ? { CANAL_GLASS: 1 } : {}),
               ...(kind === 'steps' ? { STEPS: 1 } : {}),
               ...(kind === 'tatami' ? { TATAMI: 1 } : {}),
               ...(kind === 'apron' ? { APRON: 1 } : {}),
@@ -478,6 +537,8 @@ export function createRenderer(canvas) {
               ...(kind === 'aluminum' ? { ALUMINUM: 1 } : {}),
               ...(kind === 'guard' ? { GLASS: 1, GUARD: 1 } : {}),
               ...(kind === 'masonry' ? { MASONRY: 1 } : {}),
+              ...(kind === 'clinker' ? { CLINKER: 1 } : {}),
+              ...(kind === 'arcadeScreen' ? { ARCADE_SCREEN: 1 } : {}),
               ...(kind === 'steel'
                 ? { STEEL: 1 }
                 : kind === 'model'
