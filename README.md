@@ -63,6 +63,14 @@ On a touchscreen, drag on the left to walk and swipe on the right to look. Tap t
 
 ### Set the drone route
 
+For an offline 20-second flight, see [Render the canal in Blender](tools/blender/README.md). The workflow rebuilds the simulator’s geometry in Cycles, animates the camera and pedestrians, and produces a synchronized comparison with Three.js. [After the Rain](tools/blender/README.md#after-the-rain) uses that scene for three shorter shots with a moving wake, wet paving and relit gondolas. It includes a local viewer for comparing the renders with the reference photos.
+
+[One More](tools/blender/README.md#one-more) brings the camera down to eye level for six seconds on Ebisubashi. A friend records two dancers on a phone as you walk past. This local Blender shot combines three scanned people, a second camera for the phone display and a stereo mix timed to their steps. The cast files stay outside the game and Git.
+
+[After Hours](tools/blender/README.md#after-hours) joins the canal approach, bridge and Ebisu Tower with a new crowd performance and two close-ups. The 23-second Blender film uses 38 motion-captured background performances and weathered surfaces. Open `progress/cinema/Review.html` after rendering to compare the original street take with both revisions.
+
+[River Lights](tools/blender/README.md#river-lights) is a two-minute scenery preview at 864 × 486. It combines 12 new Blender camera passes with five earlier shots, following the canal under Ebisubashi, up to the gondolas and back along the opposite bank. Open `progress/river/Review.html` locally to jump between views.
+
 [drone.js](src/drone.js) defines position in metres and camera heading and tilt in degrees at two-second intervals. A periodic cubic B-spline blends these control points, keeping the camera moving smoothly through both turns and the end of the loop. Heading winds through a full revolution. The camera banks by up to four degrees on turns, or stays level when reduced motion is enabled. [player.js](src/player.js) keeps the flight timer and look direction separate from the walking position and city clock.
 
 To adjust framing, edit the nearby control points and render stills with the command below. The numbers are seconds into the flight. Run `npm test` to check clearance, speed and the loop after editing the route.

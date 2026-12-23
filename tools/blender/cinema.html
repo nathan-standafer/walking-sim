@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>After Hours · Dōtonbori</title>
+<style>
+*{box-sizing:border-box}
+:root{--text:#f4eee5;--quiet:#afafb9;--warm:#f7b079;--line:#393842}
+body{margin:0;background:#101014;color:var(--text);font:15px/1.45 system-ui,sans-serif}
+main{width:min(1120px,93vw);margin:28px auto 4em}
+header,.row,.bar,nav,footer,.strip{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{margin:0 0 18px}
+h1{font:normal clamp(32px,4vw,55px)/1.08 Georgia,serif;margin:0;letter-spacing:-.04em}
+.eyebrow,.meta,time,small{font:12px/1.4 ui-monospace,monospace;letter-spacing:.07em}
+.eyebrow{color:var(--warm);margin-bottom:3px}
+p{color:var(--quiet);max-width:72ch}
+a{color:var(--text);text-underline-offset:4px;text-decoration-color:#72727c}
+a:hover{color:var(--warm)}
+button{color:inherit;background:transparent;cursor:pointer;font:inherit;padding:0;border:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
+button:hover,button[aria-pressed=true],time{color:var(--warm)}
+.meta{color:var(--quiet);text-align:right}
+video{aspect-ratio:16/9;display:block;width:100%;background:#06070a;object-fit:contain}
+.bar{margin:14px 0 20px}
+.row{flex-wrap:wrap}
+small{color:var(--quiet)}
+#readout{min-width:8em;text-align:right}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+nav button{min-width:0;text-align:left;position:relative}
+nav img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:2px solid transparent;opacity:.74}
+nav button:hover img,nav [aria-pressed=true] img{opacity:1;border-bottom-color:var(--warm)}
+nav time{position:absolute;top:6px;left:6px;padding:2px 4px;background:#0c0d12ce;color:var(--text);font-size:11px}
+nav span{display:block;padding-top:6px;font-size:14px}
+section,footer{border-top:1px solid var(--line);margin-top:26px;padding-top:18px}
+h2{font:normal 26px/1.2 Georgia,serif;letter-spacing:-.02em;margin:0}
+.strip{justify-content:start;flex-wrap:wrap;gap:6px}
+.strip button,.key{border:1px solid var(--line);border-radius:5px;padding:7px 12px}
+.strip [aria-pressed=true]{background:#34271f;border-color:#906240}
+footer{font-size:13px;flex-wrap:wrap}
+#status{color:var(--warm)}
+@media(max-width:720px){main{margin-top:16px}.meta{font-size:10px;letter-spacing:.02em}.eyebrow{font-size:10px;white-space:nowrap}nav{grid-template-columns:repeat(3,1fr)}.bar{font-size:13px;gap:5px}.strip button,.key{padding:7px}.bar .row{gap:5px}#readout{font-size:11px;min-width:6em}footer{justify-content:start}}
+</style>
+<main>
+<header><div><div class="eyebrow">道頓堀  /  OSAKA</div><h1>After Hours</h1></div>
+<div class="meta">BLENDER  /  CYCLES<br>23s · 1080p · 30 fps</div></header>
+<video id="film" controls playsinline preload="metadata" poster="previews/cover.jpg" src="After-Hours.webm" aria-label="After Hours, Dōtonbori after a rainstorm"></video>
+<div id="status" role="status"></div>
+<div class="bar">
+<div class="row"><button class="key" id="prev" title="Previous frame" aria-label="Previous frame">−1</button><button class="key" id="next" title="Next frame" aria-label="Next frame">+1</button><span id="chapter">Canal approach</span></div>
+<small id="readout">001 / 690</small></div>
+<nav aria-label="Film chapters"></nav>
+<section>
+<div class="row"><h2>Six seconds on Ebisubashi</h2><a href="Ebisubashi.mp4">Street shot · MP4</a></div>
+<p>Switch versions at the same frame. Watch the two people sharing a phone, the blue shirt at the right edge and the reflections between the dancers’ feet.</p>
+<div class="strip">
+<button data-clip="Original.webm">Original</button>
+<button data-clip="Crowd.webm">Crowd pass</button>
+<button data-clip="Ebisubashi.webm">Final lighting and surfaces</button>
+<button data-clip="After-Hours.webm" aria-pressed="true">Full film</button>
+</div>
+</section>
+<footer>
+<a href="After-Hours.mp4">Film · MP4</a>
+<a href="After-Hours.webm">Film · WebM</a>
+<a href="Compare.webm">Original and final side by side</a>
+<a href="After-Hours.blend">Blender scene</a>
+<a href="stills/Ebisubashi-4K.png" id="still">4K still</a>
+<a href="https://www.pexels.com/video/vibrant-nightlife-in-osaka-s-dotonbori-district-37420441/">Street reference</a>
+<a href="https://www.pexels.com/video/bustling-nightlife-in-osaka-s-dotonbori-district-31923752/">Canal reference</a>
+</footer>
+</main>
+<script>
+const v=document.querySelector('#film'), titles=['Canal approach','Rain on granite','Bridge','Street level','Footwork','Ebisu Tower']
+const starts=[0,120,195,315,495,570],full='After-Hours.webm',versions=[...document.querySelectorAll('[data-clip]')]
+const statusBox=document.querySelector('#status'), readout=document.querySelector('#readout'), chapter=document.querySelector('#chapter')
+const stamp=n=>'0:'+String(Math.floor(n/30)).padStart(2,'0')+(n%30?'.5':'')
+let active=full,pending=null
+const single=()=>active!==full
+const frame=()=>Math.min(single()?179:689,Math.max(0,Math.floor(v.currentTime*30+.01)))
+const chapters=starts.map((f,i)=>{
+  const b=document.createElement('button')
+  b.innerHTML='<img src="previews/scene-'+i+'.jpg" alt=""><time>'+stamp(f)+'</time><span>'+titles[i]+'</span>'
+  b.onclick=()=>select(full,f,true)
+  document.querySelector('nav').append(b)
+  return b
+})
+function paint(){
+  const i=frame(),k=single()?3:starts.reduce((a,n,j)=>i>=n?j:a,0)
+  chapter.textContent=single()?versions.find(b=>b.dataset.clip===active).textContent:titles[k]
+  readout.textContent=String(i+1).padStart(3,'0')+' / '+(single()?180:690)
+  chapters.forEach((b,j)=>b.setAttribute('aria-pressed',j===k))
+  versions.forEach(b=>b.setAttribute('aria-pressed',b.dataset.clip===active))
+}
+function seek(i,play){
+  v.currentTime=(i+.12)/30
+  if(play)v.play().catch(e=>{if(e.name!=='AbortError')statusBox.textContent='Use the video play button to continue.'})
+  paint()
+}
+function select(src,i,play){
+  v.pause()
+  statusBox.textContent=''
+  if(src!==active||v.readyState===0){
+    active=src
+    pending={i,play}
+    v.src=src
+    v.load()
+  } else seek(i,play)
+  if(v.getBoundingClientRect().top<0)v.scrollIntoView({block:'nearest'})
+}
+v.onloadedmetadata=()=>{if(pending){const {i,play}=pending;pending=null;seek(i,play)}}
+versions.forEach(b=>b.onclick=()=>{
+  const current=frame(), idx=single()?current:current>=315&&current<495?current-315:0
+  const dest=b.dataset.clip
+  if(dest===active)return
+  select(dest,dest===full?idx+315:idx,!v.paused)
+})
+function step(delta){v.pause();seek(Math.max(0,Math.min(single()?179:689,frame()+delta)),false)}
+document.querySelector('#prev').onclick=()=>step(-1)
+document.querySelector('#next').onclick=()=>step(1)
+v.ontimeupdate=paint
+v.onseeked=paint
+v.onerror=()=>{statusBox.textContent='Could not open this version. Keep the local film and review copies together or use the MP4 links.'}
+if(v.requestVideoFrameCallback){
+  const refresh=()=>{paint();v.requestVideoFrameCallback(refresh)}
+  v.requestVideoFrameCallback(refresh)
+}
+paint()
+</script>
+</html>

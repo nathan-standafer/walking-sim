@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One More · Ebisubashi, Osaka</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--soft:#abaeb9;--gold:#f9bc81;--rule:#35343a}
+body{margin:0;background:#100f12;color:#fcf6eb;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1176px;padding:30px clamp(16px,4vw,48px) 56px;margin:auto}
+header,nav,footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+h1,h2,p,figure{margin:0}
+h1{font:normal clamp(34px,5vw,60px)/1.05 Georgia,serif;letter-spacing:-.04em}
+h2{font-size:20px;font-weight:550}
+.sub,small,output{font:12px/1.45 ui-monospace,monospace;letter-spacing:.09em;color:var(--gold)}
+small,output{color:var(--soft)}
+a{color:#ffe6cb;text-underline-offset:4px;text-decoration-color:#99775f}
+video{width:100%;aspect-ratio:16/9;background:black;display:block;margin:23px 0 12px}
+nav{margin-bottom:38px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font:inherit;font-size:14px;border-radius:5px;background:#232227;color:#f7eee3;border:1px solid #38363e;padding:6px 12px;cursor:pointer}
+button:hover,button:focus-visible{background:#4e4140}
+button[aria-pressed=true]{background:var(--gold);color:#282225}
+#film{position:relative}
+hr{height:1px;background:var(--rule);border:0;margin:26px 0 18px}
+.overview{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:16px 0 24px}
+figure img{display:block;aspect-ratio:16/9;object-fit:cover;width:100%}
+figcaption{margin-top:9px}
+p,footer{max-width:78ch;color:var(--soft);font-size:15px}
+footer{max-width:none}
+@media(max-width:650px){main{padding-top:20px}.overview{grid-template-columns:1fr}#readout{width:100%}nav{margin-bottom:24px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><div class="sub">EBISUBASHI &nbsp; / &nbsp; OSAKA</div><h1>One More</h1></div>
+  <small>6 SEC &nbsp;·&nbsp; 1080p &nbsp;·&nbsp; 30 FPS &nbsp;·&nbsp; STEREO</small>
+</header>
+<div id="film">
+  <video controls playsinline poster="finished/0001.png" aria-label="A friend records two dancers on the wet bridge below the Glico sign">
+    <source src="One-More.webm" type="video/webm">
+    <source src="One-More.mp4" type="video/mp4">
+  </video>
+</div>
+<nav aria-label="Review">
+  <div class="actions">
+    <button id="play">Play from start</button>
+    <button id="loop" aria-pressed="false">Loop</button>
+    <button id="prev" aria-label="Previous frame">−1</button>
+    <button id="next" aria-label="Next frame">+1</button>
+    <output id="readout">001 / 180</output>
+  </div>
+  <div class="actions"><a id="still" href="finished/0001.png" target="_blank">Open frame</a> &nbsp; <a href="One-More.mp4" download>MP4 ↓</a></div>
+</nav>
+<h2>From the river to the bridge</h2>
+<p>Compare the original camera test and the view across the canal. Select either image to see it larger.</p>
+<div class="overview">
+  <figure>
+    <a href="streetSc/0001.jpg" target="_blank"><img src="streetSc/0001.jpg" alt="Original camera test on the bridge with the crossing crowd"></a>
+    <figcaption>First camera test</figcaption>
+    <p>The walkers hid the performance space. One close commuter now crosses the right edge as the camera approaches the phone.</p>
+  </figure>
+  <figure>
+    <a href="../../picture_assets/Osaka_Dotonbori_Ebisu_Bridge.jpg" target="_blank"><img src="../../picture_assets/Osaka_Dotonbori_Ebisu_Bridge.jpg" alt="Photograph of Ebisubashi from across the canal"></a>
+    <figcaption>Reference photograph</figcaption>
+    <p>Warm restaurant floors and cool blue signs light the bridge. The real crowd is denser and less evenly spaced along the rail.</p>
+  </figure>
+</div>
+<h2>Check the movement</h2>
+<div class="actions" style="margin:12px 0">
+  <button data-frame="1">The pass</button>
+  <button data-frame="42">The phone</button>
+  <button data-frame="52">The turn</button>
+  <button data-frame="111">Footwork</button>
+  <button data-frame="141">The glance</button>
+  <button data-frame="180">Last frame</button>
+</div>
+<p>Use the arrow keys to step through the film. The second camera sits on the back of the phone. The focus shifts to the two dancers just before the phone leaves the shot.</p>
+<hr>
+<footer><span>Real footage</span>
+<a href="https://www.youtube.com/watch?v=DGifjdRnhxg" target="_blank" rel="noopener">Bridge walk ↗</a>
+<a href="https://www.pexels.com/video/vibrant-nightlife-in-osaka-s-dotonbori-district-37420441/" target="_blank" rel="noopener">Crowd movement ↗</a>
+<a href="https://www.pexels.com/video/bustling-nightlife-in-osaka-s-dotonbori-district-31923752/" target="_blank" rel="noopener">Billboards ↗</a>
+</footer>
+</main>
+<script>
+const video=document.querySelector("video")
+const byId=id=>document.getElementById(id)
+const frame=()=>Math.min(180,Math.floor(video.currentTime*30+.0001)+1)
+function update(){
+  byId("readout").textContent=String(frame()).padStart(3,"0")+" / 180"
+  byId("still").href="finished/"+String(frame()).padStart(4,"0")+".png"
+  if (!video.paused) requestAnimationFrame(update)
+}
+function seek(f){
+  video.pause()
+  video.currentTime=(Math.max(1,Math.min(180,f))-.5)/30
+  update()
+}
+video.addEventListener("play",update)
+video.addEventListener("pause",update)
+video.addEventListener("seeked",()=>{if(video.paused)update()})
+byId("play").onclick=()=>{ video.currentTime=0; video.play() }
+byId("loop").onclick=()=>{video.loop=!video.loop;byId("loop").setAttribute("aria-pressed",String(video.loop))}
+byId("prev").onclick=()=>seek(frame()-1)
+byId("next").onclick=()=>seek(frame()+1)
+document.querySelectorAll("[data-frame]").forEach(button=>button.onclick=()=>{
+  seek(Number(button.dataset.frame))
+  byId("film").scrollIntoView({block:"center"})
+})
+document.addEventListener("keydown",e=>{
+  if(e.target===video || !["ArrowLeft","ArrowRight"].includes(e.key))return
+  e.preventDefault()
+  seek(frame()+(e.key==="ArrowLeft"?-1:1))
+})
+</script>
+</body>
+</html>

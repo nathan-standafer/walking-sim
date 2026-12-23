@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>River Lights · Dōtonbori</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0c0e15;color:#f8efe2;margin:0;font:15px/1.45 system-ui,sans-serif}
+main{width:min(1260px,93vw);margin:3.5vh auto}
+header,footer,.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding-bottom:18px}
+h1{font:normal clamp(32px,4.3vw,58px)/1.05 Georgia,serif;letter-spacing:-.04em;margin:0}
+small,time,.meter{font:12px/1.4 ui-monospace,monospace;letter-spacing:.06em}
+small,time{color:#e6ae84}
+small{display:block;margin-bottom:4px}
+a{color:#f8efe2;text-decoration-color:#676a75;text-underline-offset:4px}
+a:hover,button:hover{color:#f5aa77}
+section{display:grid;grid-template-columns:minmax(0,1fr) 23%;gap:18px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#030405}
+nav{min-height:0;height:0;min-height:100%;overflow:auto;scrollbar-color:#42475b transparent}
+button{display:flex;text-align:left;align-items:center;background:transparent;color:#ede9e1;cursor:pointer;border:none;padding:6px;gap:12px;width:100%;font:inherit;font-size:14px}
+button img{width:39%;object-fit:cover;aspect-ratio:16/9}
+button[aria-current=true]{background:#292937;color:#ffc698}
+time{display:block;margin-bottom:3px}
+.controls{padding:13px 4px 0}
+.meter,footer{color:#a4aabb}
+footer{margin-top:18px;border-top:1px solid #343642;padding:14px 0;font-size:13px;justify-content:start;gap:20px}
+@media(max-width:820px){
+section{display:block}
+nav{margin-top:22px;display:flex;height:auto;align-items:stretch;padding-bottom:10px}
+button{flex:none;display:block;width:158px;padding:6px}
+button img{width:100%}
+footer{gap:13px}header{gap:8px}
+}
+</style>
+<main>
+<header>
+<div><small>道頓堀　 /　 OSAKA</small><h1>River Lights</h1></div>
+<div class="meter">PREVIEW　 2:00　 864 × 486　 24 fps</div>
+</header>
+<section>
+<div>
+<video controls playsinline preload="metadata" poster="previews/poster.jpg" aria-label="A return flight along Dōtonbori">
+<source src="River-Lights.webm" type="video/webm">
+<source src="River-Lights.mp4" type="video/mp4">
+</video>
+<div class="controls"><div id="label">First light on the water</div><div id="index" class="meter">01 / 17</div></div>
+</div>
+<nav aria-label="Camera shots"><!--shots--></nav>
+</section>
+<footer>
+<a href="River-Lights.mp4">Film · MP4</a>
+<a href="River-Lights.webm">Film · WebM</a>
+<a href="previews/sequence.jpg">Contact sheet</a>
+<a href="River-Lights.blend">Local Blender cameras</a>
+<span>Canal ambience · Stereo</span>
+</footer>
+</main>
+<script>
+const movie=document.querySelector('video'),shots=[...document.querySelectorAll('button')],rail=document.querySelector('nav')
+let shown=-1
+function mark(){
+ const index=shots.reduce((idx,b,i)=>Number(b.dataset.t)<=movie.currentTime+.001?i:idx,0)
+ if(shown===index)return
+ shown=index
+ shots.forEach((b,j)=>b.setAttribute('aria-current',String(j===index)))
+ const b=shots[index]
+ document.querySelector('#label').textContent=b.querySelector('span').lastChild.textContent
+ document.querySelector('#index').textContent=String(index+1).padStart(2,'0')+' / '+shots.length
+ const r=rail.getBoundingClientRect(),x=b.getBoundingClientRect()
+ if(x.bottom>r.bottom || x.top<r.top) rail.scrollTop+=x.top-r.top-(r.height-x.height)/2
+ if(x.right>r.right || x.left<r.left)rail.scrollLeft+=x.left-r.left-(r.width-x.width)/2
+}
+shots.forEach(b=>b.onclick=()=>{
+ movie.currentTime=Number(b.dataset.t)
+ mark()
+ movie.play().catch(()=>{})
+})
+movie.ontimeupdate=mark
+movie.onseeked=mark
+mark()
+</script>
+</html>

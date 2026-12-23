@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dōtonbori at night · Three.js and Blender</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #0b0e13;
+        color: #f6f7fb;
+        font: 14px system-ui;
+        margin: 0;
+      }
+      main {
+        max-width: min(1500px, 96vw, calc((100svh - 195px) * 16 / 9));
+        margin: 2vh auto;
+      }
+      header,
+      nav,
+      footer,
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      header {
+        margin: 0 0 1.5vh;
+      }
+      h1 {
+        font-size: clamp(20px, 2vw, 27px);
+        margin: 0;
+        letter-spacing: -0.03em;
+        font-weight: 570;
+      }
+      small {
+        font-size: 12px;
+        color: #adb7c7;
+        letter-spacing: 0.08em;
+      }
+      time {
+        color: #e0e6f1;
+        font:
+          13px ui-monospace,
+          monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      figure {
+        position: relative;
+        margin: 0;
+        aspect-ratio: 16/9;
+        overflow: hidden;
+        --split: 50%;
+        background: #010508;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        user-select: none;
+      }
+      figure span {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        border-radius: 4px;
+        padding: 6px 11px;
+        background: #0a121cdb;
+        font-weight: 550;
+        font-size: 13px;
+        pointer-events: none;
+      }
+      figure span + span {
+        right: 14px;
+        left: auto;
+      }
+      i {
+        position: absolute;
+        height: 100%;
+        left: var(--split);
+        width: 2px;
+        transform: translateX(-50%);
+        background: white;
+        box-shadow: 0 0 5px #0008;
+      }
+      i:after {
+        content: '↔';
+        display: grid;
+        place-items: center;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        color: #121823;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        font: 22px system-ui;
+        box-shadow: 0 2px 9px #0006;
+      }
+      figure input {
+        margin: 0;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      figure:focus-within {
+        outline: 2px solid #f7c05d;
+        outline-offset: 2px;
+      }
+      nav {
+        justify-content: start;
+        margin: 5px 0 13px;
+        gap: 5px;
+      }
+      button {
+        color: #dcdfe3;
+        padding: 8px 11px;
+        border-radius: 6px;
+        font: inherit;
+        background: #1b2532;
+        border: 1px solid transparent;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #758395;
+      }
+      button[aria-pressed='true'] {
+        background: #f7c05d;
+        color: #13171b;
+      }
+      .controls {
+        flex-wrap: nowrap;
+        margin: 8px 0;
+      }
+      #play {
+        font-weight: 600;
+        min-width: 79px;
+        background: #e9edf2;
+        color: #08101d;
+      }
+      #seek {
+        flex: 1;
+        accent-color: #f6b950;
+        min-width: 12px;
+        cursor: pointer;
+      }
+      footer {
+        font-size: 13px;
+        color: #b0bccc;
+      }
+      @media (max-width: 700px), (max-height: 540px) {
+        main {
+          max-width: 96vw;
+          margin: 2vh auto;
+        }
+        button {
+          font-size: 13px;
+          padding: 7px 9px;
+        }
+        figure span {
+          top: 6px;
+          left: 6px;
+          font-size: 11px;
+        }
+        figure span + span {
+          right: 6px;
+          left: auto;
+        }
+        small {
+          font-size: 10px;
+        }
+        time {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Dōtonbori at night</h1>
+        <small>OSAKA &nbsp; / &nbsp; 24 FPS</small>
+      </header>
+      <figure>
+        <canvas width="1280" height="720" aria-label="Matched Three.js and Blender drone footage"></canvas>
+        <span id="left">Three.js</span><span id="right">Blender Cycles</span> <i></i
+        ><input
+          id="split"
+          aria-label="Three.js share of the view"
+          type="range"
+          min="0"
+          max="100"
+          step=".1"
+          value="50"
+        />
+      </figure>
+      <div class="controls">
+        <button id="play" disabled>Play</button>
+        <input id="seek" type="range" value="0" min="0" max="479" step="1" aria-label="Flight frame" />
+        <time></time>
+      </div>
+      <nav aria-label="Camera positions"></nav>
+      <footer>
+        <div>Drag the divider to compare both renders. Select a location to pause there.</div>
+        <div>Space to play or pause</div>
+      </footer>
+    </main>
+    <video hidden preload="auto" playsinline muted src="data:video/webm;base64,__MOVIE__"></video>
+    <script>
+      const chapters = '__CHAPTERS__'
+      const get = (s) => document.querySelector(s)
+      const video = get('video'),
+        ctx = get('canvas').getContext('2d', { alpha: false })
+      const play = get('#play'),
+        split = get('#split'),
+        seek = get('#seek')
+      const fps = 24,
+        width = 1280,
+        height = 720
+      function paint() {
+        const value = Number(split.value),
+          x = Math.round((width * value) / 100)
+        get('figure').style.setProperty('--split', value + '%')
+        get('#left').hidden = value < 14
+        get('#right').hidden = value > 81
+        if (video.readyState < 2) return
+        if (x) ctx.drawImage(video, 0, 0, x, height, 0, 0, x, height)
+        if (x < width) ctx.drawImage(video, width + x, 0, width - x, height, x, 0, width - x, height)
+      }
+      function state(t) {
+        const index = Math.min(Number(seek.max), Math.floor(t * fps + 0.001))
+        seek.value = index
+        get('time').textContent = t.toFixed(2) + ' / ' + video.duration.toFixed(2) + ' s'
+        document.querySelectorAll('nav button').forEach((el, j) => {
+          el.setAttribute(
+            'aria-pressed',
+            index + 1 >= chapters[j][0] && (!chapters[j + 1] || index + 1 < chapters[j + 1][0])
+          )
+        })
+      }
+      function jump(index) {
+        video.pause()
+        video.currentTime = (index + 0.05) / fps
+        state(index / fps)
+      }
+      function toggle() {
+        if (video.paused) video.play()
+        else video.pause()
+      }
+      chapters.forEach(([frame, name]) => {
+        const button = document.createElement('button')
+        button.textContent = name
+        button.onclick = () => jump(frame - 1)
+        get('nav').append(button)
+      })
+      split.oninput = paint
+      seek.oninput = () => jump(Number(seek.value))
+      play.onclick = toggle
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') {
+          e.preventDefault()
+          toggle()
+        }
+      })
+      video.onloadedmetadata = () => {
+        seek.max = Math.round(video.duration * fps) - 1
+      }
+      function update() {
+        paint()
+        state(video.currentTime)
+      }
+      video.onloadeddata = () => {
+        play.disabled = false
+        update()
+      }
+      video.onseeked = update
+      video.onpause = () => {
+        play.textContent = 'Play'
+        update()
+      }
+      video.onplay = () => {
+        play.textContent = 'Pause'
+      }
+      video.onended = () => {
+        play.textContent = 'Replay'
+        update()
+      }
+      video.onerror = () => {
+        get('time').textContent = 'Open in a browser with VP9 playback.'
+      }
+      if (video.requestVideoFrameCallback) {
+        function next(_, meta) {
+          if (!video.seeking) {
+            paint()
+            state(meta.mediaTime)
+          }
+          video.requestVideoFrameCallback(next)
+        }
+        video.requestVideoFrameCallback(next)
+      } else {
+        function next() {
+          if (!video.paused) update()
+          requestAnimationFrame(next)
+        }
+        next()
+      }
+      if (video.readyState >= 2) video.onloadeddata()
+    </script>
+  </body>
+</html>
